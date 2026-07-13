@@ -2,6 +2,7 @@ import { STORAGE_KEY } from "../storage.js";
 import { assert, assertDeepEqual, assertEqual, assertSetEqual, runTests } from "./test-harness.js";
 import { rulesTests } from "./rules-tests.js";
 import { storageTests } from "./storage-tests.js";
+import { transactionTests } from "./transaction-tests.js";
 import { browserValidationTests, validationTests } from "./validation-tests.js";
 
 const expectedPermissions = [
@@ -13,14 +14,19 @@ const expectedPermissions = [
 const manifest = chrome.runtime.getManifest();
 
 async function captureExtensionState() {
-  const [storage, dynamicRules] = await Promise.all([
+  const [storage, dynamicRules, permissions] = await Promise.all([
     chrome.storage.local.get(STORAGE_KEY),
     chrome.declarativeNetRequest.getDynamicRules(),
+    chrome.permissions.getAll(),
   ]);
 
   return {
     storage,
     dynamicRules: [...dynamicRules].sort((left, right) => left.id - right.id),
+    permissions: {
+      origins: [...(permissions.origins ?? [])].sort(),
+      permissions: [...(permissions.permissions ?? [])].sort(),
+    },
   };
 }
 
@@ -87,9 +93,9 @@ const smokeTests = [
       assertEqual(popup.documentElement.lang, "zh-CN", "弹窗语言不正确");
       assertEqual(popup.title, "SiteHeaders", "弹窗标题不正确");
       assertEqual(popup.querySelector("h1")?.textContent, "SiteHeaders", "弹窗主标题不正确");
-      assertEqual(popup.querySelector("h2")?.textContent, "基础入口已就绪", "弹窗状态不正确");
+      assertEqual(popup.querySelector("h2")?.textContent, "正在核对状态", "弹窗初始状态不正确");
       assertEqual(popup.querySelector('link[rel="stylesheet"]')?.getAttribute("href"), "popup.css", "弹窗样式入口不正确");
-      assertEqual(popup.querySelectorAll("script").length, 0, "弹窗不应加载脚本");
+      assertEqual(popup.querySelector('script[type="module"]')?.getAttribute("src"), "popup.js", "弹窗恢复入口不正确");
     },
   },
 ];
@@ -99,6 +105,7 @@ const environmentStateTest = {
   async run() {
     assert(chrome.storage?.local, "chrome.storage.local 不可用");
     assert(chrome.declarativeNetRequest, "chrome.declarativeNetRequest 不可用");
+    assert(chrome.permissions, "chrome.permissions 不可用");
     if (initialStateError) {
       throw initialStateError;
     }
@@ -106,6 +113,7 @@ const environmentStateTest = {
     const finalExtensionState = await captureExtensionState();
     assertDeepEqual(finalExtensionState.storage, initialExtensionState.storage, "测试不应修改 siteHeadersState");
     assertDeepEqual(finalExtensionState.dynamicRules, initialExtensionState.dynamicRules, "测试不应修改真实动态规则");
+    assertDeepEqual(finalExtensionState.permissions, initialExtensionState.permissions, "测试不应修改真实网站权限");
   },
 };
 
@@ -114,6 +122,7 @@ const tests = [
   ...storageTests,
   ...validationTests,
   ...rulesTests,
+  ...transactionTests,
   ...browserValidationTests,
   environmentStateTest,
 ];

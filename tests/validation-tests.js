@@ -226,18 +226,17 @@ export const validationTests = [
     },
   },
   {
-    name: "校验：要求至少一条请求头且至少一条启用",
+    name: "校验：要求至少一条请求头但允许全部关闭",
     run() {
       assertFailure(validateProfileInput(createProfile({ headers: [] })), "invalid_headers", "空请求头集合");
-      assertFailure(
-        validateProfileInput(
-          createProfile({
-            headers: [{ id: "header-1", name: "X-Test", value: "value", enabled: false }],
-          }),
-        ),
-        "invalid_headers",
-        "没有启用的请求头",
+      const result = validateProfileInput(
+        createProfile({
+          headers: [{ id: "header-1", name: "X-Test", value: "value", enabled: false }],
+        }),
       );
+
+      assertEqual(result.ok, true, "全部关闭的请求头应保持为有效配置");
+      assertEqual(result.profile.headers[0].enabled, false, "请求头关闭状态应保留");
     },
   },
   {

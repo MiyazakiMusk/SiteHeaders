@@ -59,6 +59,16 @@ body {
   box-shadow: 0 0 0 5px var(--accent-soft);
 }
 
+.scaffold-status[data-status="warning"] .status-mark {
+  background: #b7791f;
+  box-shadow: 0 0 0 5px #fff7e6;
+}
+
+.scaffold-status[data-status="failed"] .status-mark {
+  background: #b42318;
+  box-shadow: 0 0 0 5px #fee4e2;
+}
+
 .scaffold-status h2 {
   margin: 0 0 8px;
   font-size: 16px;
