@@ -5,7 +5,7 @@
 | 项目 | 当前事实 |
 | --- | --- |
 | 目标 | 构建 SiteHeaders：为用户明确授权的 HTTPS 网站按域名和路径注入自定义请求头的 Chromium Manifest V3 扩展 |
-| 当前阶段 | 首个开发任务已在功能分支完成并通过 Chromium 验收，等待测试协作者本地合并 |
+| 当前阶段 | 首个开发任务及其 Chromium 验收已完成，进入后续功能开发 |
 | 目标技术栈 | Manifest V3、原生 HTML/CSS/JavaScript ES Modules、Chrome/Edge；不设构建步骤和第三方运行时 |
 | 首版交付 | 面向可信技术用户提供 ZIP，解压后在 Chrome 或 Edge 中旁加载；不包含浏览器商店提交材料 |
 | 本地主分支 | `main`（已建立项目基线提交） |

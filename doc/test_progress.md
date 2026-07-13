@@ -14,7 +14,7 @@
 - 实际 diff：`manifest.json`、`popup.html`、`popup.css`、`tests/` 及相关协作文档
 - 开发验证：PowerShell 成功解析 Manifest，并通过精确权限、HTTPS-only 可选主机权限和禁止字段检查；`git diff --cached --check` 已通过
 - 测试环境：Microsoft Edge `150.0.4078.48`，扩展 ID `koonkflbgknnlchnppiaojdelhcakfib`，2026-07-13 用户手工执行
-- 交接状态：Edge 验收已通过且无报告缺陷；用户明确接受该 Chromium/MV3 结果等价满足 Chrome 验收。本任务测试要求全部通过，可由测试协作者本地合并
+- 测试结论：Edge 验收已通过且无报告缺陷；用户明确接受该 Chromium/MV3 结果等价满足 Chrome 验收。本任务测试要求全部通过，无需追加独立复测任务
 
 ### 待测试场景
 
