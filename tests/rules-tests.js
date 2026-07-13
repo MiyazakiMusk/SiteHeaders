@@ -42,6 +42,10 @@ function ruleForValue(rules, value) {
   return rules.find((rule) => rule.action.requestHeaders.some((header) => header.value === value));
 }
 
+function rulesForValue(rules, value) {
+  return rules.filter((rule) => rule.action.requestHeaders.some((header) => header.value === value));
+}
+
 function assertFailure(result, code, message) {
   assertEqual(result.ok, false, `${message}（应失败）`);
   assertEqual(result.error?.code, code, `${message}（错误码）`);
@@ -74,31 +78,47 @@ export const rulesTests = [
       });
       const rules = requireRules(createState([disabled, enabled]));
 
-      assertEqual(rules.length, 1, "只应生成一条配置规则");
-      assertDeepEqual(
-        rules[0].action.requestHeaders,
-        [{ header: "X-Access-Key", operation: "set", value: "secret-value" }],
-        "只应保留启用请求头",
-      );
+      assertEqual(rules.length, 2, "启用配置应生成主框架和非主框架规则");
+      for (const rule of rules) {
+        assertDeepEqual(
+          rule.action.requestHeaders,
+          [{ header: "X-Access-Key", operation: "set", value: "secret-value" }],
+          "只应保留启用请求头",
+        );
+      }
     },
   },
   {
     name: "规则：生成目标 URL 全资源类型的确定 DNR 结构",
     run() {
-      const [rule] = requireRules(createState());
+      const rules = requireRules(createState());
+      const [mainFrameRule, nonMainFrameRule] = rules;
 
-      assert(Number.isInteger(rule.id) && rule.id >= 1 && rule.id <= 0x7fffffff, "规则 ID 范围不正确");
-      assertEqual(rule.priority, 1, "单条规则 priority 不正确");
-      assertEqual(rule.action.type, "modifyHeaders", "动作类型不正确");
+      assertEqual(rules.length, 2, "单个配置应生成两条互斥资源类型规则");
+      for (const rule of rules) {
+        assert(Number.isInteger(rule.id) && rule.id >= 1 && rule.id <= 0x7fffffff, "规则 ID 范围不正确");
+        assertEqual(rule.priority, 1, "同配置规则 priority 不正确");
+        assertEqual(rule.action.type, "modifyHeaders", "动作类型不正确");
+      }
+      assert(mainFrameRule.id !== nonMainFrameRule.id, "同配置两条规则 ID 必须不同");
       assertDeepEqual(
-        rule.condition,
+        mainFrameRule.condition,
         {
           regexFilter: "^https://example\\.com(:[0-9]+)?/.*$",
           isUrlFilterCaseSensitive: true,
+          resourceTypes: ["main_frame"],
         },
-        "条件应只按目标 URL 匹配并覆盖所有资源类型",
+        "主框架规则条件不正确",
       );
-      assert(!("resourceTypes" in rule.condition), "不应限制目标 URL 下的资源类型");
+      assertDeepEqual(
+        nonMainFrameRule.condition,
+        {
+          regexFilter: "^https://example\\.com(:[0-9]+)?/.*$",
+          isUrlFilterCaseSensitive: true,
+          excludedResourceTypes: ["main_frame"],
+        },
+        "非主框架规则条件不正确",
+      );
     },
   },
   {
@@ -110,16 +130,18 @@ export const rulesTests = [
           createHeader({ id: "header-a", name: "Authorization", value: "Bearer value" }),
         ],
       });
-      const [rule] = requireRules(createState([profile]));
+      const rules = requireRules(createState([profile]));
 
-      assertDeepEqual(
-        rule.action.requestHeaders,
-        [
-          { header: "Authorization", operation: "set", value: "Bearer value" },
-          { header: "X-Zeta", operation: "set", value: "zeta" },
-        ],
-        "请求头输出顺序不确定",
-      );
+      for (const rule of rules) {
+        assertDeepEqual(
+          rule.action.requestHeaders,
+          [
+            { header: "Authorization", operation: "set", value: "Bearer value" },
+            { header: "X-Zeta", operation: "set", value: "zeta" },
+          ],
+          "请求头输出顺序不确定",
+        );
+      }
     },
   },
   {
@@ -195,7 +217,12 @@ export const rulesTests = [
 
       assert(ruleForValue(rules, "newer").priority > ruleForValue(rules, "older").priority, "更新时间决胜错误");
       assert(ruleForValue(rules, "first-id").priority > ruleForValue(rules, "last-id").priority, "稳定 ID 决胜错误");
-      assertEqual(new Set(rules.map(({ priority }) => priority)).size, rules.length, "priority 必须互不相同");
+      assertEqual(new Set(rules.map(({ priority }) => priority)).size, 4, "不同配置的 priority 必须互不相同");
+      for (const value of ["older", "newer", "first-id", "last-id"]) {
+        const profileRules = rulesForValue(rules, value);
+        assertEqual(profileRules.length, 2, "每个配置应生成两条规则");
+        assertEqual(profileRules[0].priority, profileRules[1].priority, "同配置规则应共享 priority");
+      }
     },
   },
   {
@@ -245,7 +272,8 @@ export const rulesTests = [
       );
 
       assertDeepEqual(second, first, "逻辑相同配置的编译结果应稳定");
-      assertEqual(new Set(first.map(({ id }) => id)).size, 2, "碰撞后规则 ID 必须唯一");
+      assertEqual(first.length, 4, "两个配置应生成四条规则");
+      assertEqual(new Set(first.map(({ id }) => id)).size, 4, "碰撞后规则 ID 必须唯一");
     },
   },
   {

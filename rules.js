@@ -2,6 +2,7 @@ import { validateState } from "./storage.js";
 import { validateProfileInput } from "./validation.js";
 
 const MAX_RULE_ID = 0x7fffffff;
+const RULE_SCOPES = ["main_frame", "non_main_frame"];
 
 function failure(code, message, path, details = {}) {
   return {
@@ -35,6 +36,10 @@ function hashProfileId(profileId) {
   return ((hash >>> 0) % MAX_RULE_ID) + 1;
 }
 
+function ruleKey(profileId, scope) {
+  return `${profileId}\u0000${scope}`;
+}
+
 function assignRuleIds(profiles) {
   const assignedIds = new Map();
   const usedIds = new Set();
@@ -42,12 +47,14 @@ function assignRuleIds(profiles) {
 
   for (const profileId of profileIds) {
     let ruleId = hashProfileId(profileId);
-    while (usedIds.has(ruleId)) {
-      ruleId = ruleId === MAX_RULE_ID ? 1 : ruleId + 1;
-    }
+    for (const scope of RULE_SCOPES) {
+      while (usedIds.has(ruleId)) {
+        ruleId = ruleId === MAX_RULE_ID ? 1 : ruleId + 1;
+      }
 
-    assignedIds.set(profileId, ruleId);
-    usedIds.add(ruleId);
+      assignedIds.set(ruleKey(profileId, scope), ruleId);
+      usedIds.add(ruleId);
+    }
   }
 
   return assignedIds;
@@ -73,6 +80,30 @@ function comparePrecedence(left, right) {
 function compareHeaders(left, right) {
   const nameDifference = compareUtf16(left.name.toLowerCase(), right.name.toLowerCase());
   return nameDifference !== 0 ? nameDifference : compareUtf16(left.id, right.id);
+}
+
+function compileRequestHeaders(profile) {
+  return profile.headers
+    .filter((header) => header.enabled)
+    .sort(compareHeaders)
+    .map((header) => ({
+      header: header.name,
+      operation: "set",
+      value: header.value,
+    }));
+}
+
+function compileCondition(patternInfo, scope) {
+  const resourceCondition =
+    scope === "main_frame"
+      ? { resourceTypes: ["main_frame"] }
+      : { excludedResourceTypes: ["main_frame"] };
+
+  return {
+    regexFilter: patternInfo.regexFilter,
+    isUrlFilterCaseSensitive: true,
+    ...resourceCondition,
+  };
 }
 
 export function compileDynamicRules(state) {
@@ -117,25 +148,17 @@ export function compileDynamicRules(state) {
 
   const rules = [...profiles]
     .sort((left, right) => compareUtf16(left.profile.id, right.profile.id))
-    .map(({ profile, patternInfo }) => ({
-      id: ruleIds.get(profile.id),
-      priority: priorities.get(profile.id),
-      action: {
-        type: "modifyHeaders",
-        requestHeaders: profile.headers
-          .filter((header) => header.enabled)
-          .sort(compareHeaders)
-          .map((header) => ({
-            header: header.name,
-            operation: "set",
-            value: header.value,
-          })),
-      },
-      condition: {
-        regexFilter: patternInfo.regexFilter,
-        isUrlFilterCaseSensitive: true,
-      },
-    }));
+    .flatMap(({ profile, patternInfo }) =>
+      RULE_SCOPES.map((scope) => ({
+        id: ruleIds.get(ruleKey(profile.id, scope)),
+        priority: priorities.get(profile.id),
+        action: {
+          type: "modifyHeaders",
+          requestHeaders: compileRequestHeaders(profile),
+        },
+        condition: compileCondition(patternInfo, scope),
+      })),
+    );
 
   return { ok: true, rules };
 }
