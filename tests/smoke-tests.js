@@ -1,4 +1,5 @@
 import { assert, assertEqual, assertSetEqual, runTests } from "./test-harness.js";
+import { rulesTests } from "./rules-tests.js";
 import { storageTests } from "./storage-tests.js";
 import { browserValidationTests, validationTests } from "./validation-tests.js";
 
@@ -79,7 +80,13 @@ const smokeTests = [
   },
 ];
 
-const tests = [...smokeTests, ...storageTests, ...validationTests, ...browserValidationTests];
+const tests = [
+  ...smokeTests,
+  ...storageTests,
+  ...validationTests,
+  ...rulesTests,
+  ...browserValidationTests,
+];
 
 if (new URLSearchParams(location.search).has("includeFailure")) {
   tests.push({
