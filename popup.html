@@ -8,16 +8,16 @@
     <script type="module" src="popup.js"></script>
   </head>
   <body class="popup-page">
-    <main class="popup-shell">
-      <header class="popup-header">
-        <h1>SiteHeaders</h1>
+    <main id="popup-root" class="popup-shell" aria-busy="true">
+      <header class="popup-loading-header">
+        <h1 class="brand-title">SiteHeaders</h1>
       </header>
 
-      <section class="scaffold-status" aria-labelledby="scaffold-title">
-        <span class="status-mark" aria-hidden="true"></span>
+      <section class="loading-status" aria-labelledby="loading-title">
+        <span class="loading-mark" aria-hidden="true"></span>
         <div>
-          <h2 id="scaffold-title">正在核对状态</h2>
-          <p id="scaffold-description" aria-live="polite">正在读取本地配置、网站权限与动态规则。</p>
+          <h2 id="loading-title">正在核对状态</h2>
+          <p aria-live="polite">正在读取当前网站、本地配置、网站权限与动态规则。</p>
         </div>
       </section>
     </main>

@@ -1,42 +1,123 @@
-import { reconcileStoredState } from "./transaction.js";
+import { buildPopupViewModel, createToggledState, queryCurrentTab } from "./popup-model.js";
+import { renderPopupMain } from "./popup-view.js";
+import {
+  commitStateChange,
+  prepareStateChange,
+  reconcileStoredState,
+} from "./transaction.js";
 
-const statusSection = document.querySelector(".scaffold-status");
-const statusTitle = document.querySelector("#scaffold-title");
-const statusDescription = document.querySelector("#scaffold-description");
+const root = document.querySelector("#popup-root");
 
-function showStatus(status, title, description) {
-  statusSection.dataset.status = status;
-  statusTitle.textContent = title;
-  statusDescription.textContent = description;
+let reconcileResult;
+let currentTabResult;
+let busy = false;
+let operationNotice = null;
+let pendingFocusKey = null;
+
+function unexpectedFailure(code = "unexpected_error") {
+  return {
+    ok: false,
+    error: {
+      code,
+      message: "弹窗状态处理发生意外错误",
+    },
+  };
 }
 
-let result;
-try {
-  result = await reconcileStoredState();
-} catch {
-  showStatus(
-    "failed",
-    "状态核对失败",
-    "未能恢复派生规则（unexpected_error）。本地配置未被覆盖。",
-  );
+async function safeReconcile() {
+  try {
+    return await reconcileStoredState();
+  } catch {
+    return unexpectedFailure();
+  }
 }
 
-if (result && !result.ok) {
-  showStatus(
-    "failed",
-    "状态核对失败",
-    `未能恢复派生规则（${result.error.code}）。本地配置未被覆盖。`,
+function render() {
+  const model = buildPopupViewModel(reconcileResult, currentTabResult);
+  const restoreFocusKey = busy ? null : pendingFocusKey;
+  renderPopupMain(
+    root,
+    {
+      ...model,
+      busy,
+      operationNotice,
+      restoreFocusKey,
+    },
+    { onToggle: handleToggle },
   );
-} else if (result?.issues.length > 0) {
-  showStatus(
-    "warning",
-    "部分配置未生效",
-    `已恢复其余有效规则；${result.issues.length} 个配置需要处理。`,
-  );
-} else if (result) {
-  showStatus(
-    "passed",
-    "状态核对完成",
-    "已按本地配置恢复动态规则。配置管理将在后续任务中接入。",
-  );
+  if (restoreFocusKey) {
+    pendingFocusKey = null;
+  }
 }
+
+async function handleToggle(target) {
+  if (busy || !reconcileResult?.ok || !reconcileResult.state) {
+    return;
+  }
+
+  const toggled = createToggledState(reconcileResult.state, target);
+  if (!toggled.ok) {
+    operationNotice = {
+      tone: "failed",
+      message: `无法更新状态（${toggled.error.code}）。`,
+    };
+    render();
+    return;
+  }
+
+  const plan = prepareStateChange(
+    reconcileResult.state,
+    toggled.state,
+    reconcileResult.grantedOrigins,
+  );
+  if (!plan.ok) {
+    operationNotice = {
+      tone: "failed",
+      message: `无法准备状态更新（${plan.error.code}）。`,
+    };
+    render();
+    return;
+  }
+
+  if (plan.requestOrigins.length > 0) {
+    operationNotice = {
+      tone: "warning",
+      message: "此配置需要网站授权；请在后续编辑流程中处理。",
+    };
+    render();
+    return;
+  }
+
+  busy = true;
+  pendingFocusKey =
+    target.kind === "global" ? "global-toggle" : `profile-toggle-${target.profileId}`;
+  operationNotice = {
+    tone: "working",
+    message: "正在更新存储与动态规则…",
+  };
+  render();
+
+  let result;
+  try {
+    result = await commitStateChange(plan, { removeUnusedPermissions: false });
+  } catch {
+    result = unexpectedFailure();
+  }
+
+  reconcileResult = await safeReconcile();
+  busy = false;
+  operationNotice = result.ok
+    ? { tone: "passed", message: "状态与动态规则已更新。" }
+    : { tone: "failed", message: `状态更新失败（${result.error.code}）。` };
+  render();
+}
+
+async function initialize() {
+  [currentTabResult, reconcileResult] = await Promise.all([
+    queryCurrentTab(),
+    safeReconcile(),
+  ]);
+  render();
+}
+
+await initialize();

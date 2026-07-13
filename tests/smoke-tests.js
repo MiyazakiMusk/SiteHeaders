@@ -1,5 +1,6 @@
 import { STORAGE_KEY } from "../storage.js";
 import { assert, assertDeepEqual, assertEqual, assertSetEqual, runTests } from "./test-harness.js";
+import { popupModelTests } from "./popup-model-tests.js";
 import { rulesTests } from "./rules-tests.js";
 import { storageTests } from "./storage-tests.js";
 import { transactionTests } from "./transaction-tests.js";
@@ -94,8 +95,15 @@ const smokeTests = [
       assertEqual(popup.title, "SiteHeaders", "弹窗标题不正确");
       assertEqual(popup.querySelector("h1")?.textContent, "SiteHeaders", "弹窗主标题不正确");
       assertEqual(popup.querySelector("h2")?.textContent, "正在核对状态", "弹窗初始状态不正确");
+      assertEqual(popup.querySelector("main")?.id, "popup-root", "弹窗渲染根节点不正确");
+      assertEqual(popup.querySelector("main")?.getAttribute("aria-busy"), "true", "弹窗初始忙碌状态不正确");
       assertEqual(popup.querySelector('link[rel="stylesheet"]')?.getAttribute("href"), "popup.css", "弹窗样式入口不正确");
       assertEqual(popup.querySelector('script[type="module"]')?.getAttribute("src"), "popup.js", "弹窗恢复入口不正确");
+
+      for (const path of ["popup-model.js", "popup-view.js", "tests/popup-states.html"]) {
+        const resource = await fetch(chrome.runtime.getURL(path));
+        assert(resource.ok, `${path} 读取失败：${resource.status}`);
+      }
     },
   },
 ];
@@ -119,6 +127,7 @@ const environmentStateTest = {
 
 const tests = [
   ...smokeTests,
+  ...popupModelTests,
   ...storageTests,
   ...validationTests,
   ...rulesTests,
