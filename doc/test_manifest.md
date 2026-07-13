@@ -11,8 +11,8 @@
 
 | 测试模块 | 测试资产 | 最近执行证据 | 状态 |
 | --- | --- | --- | --- |
-| Manifest V3 最小扩展烟雾测试 | `tests/index.html`、`tests/test-harness.js`、`tests/smoke-tests.js` | 2026-07-13，用户手工 Chromium，8/8 | 开发验证通过 |
-| 版本化本地配置存储测试 | `tests/storage-tests.js`、`storage.js` | 2026-07-13，Node.js `24.14.0` 15/15；用户手工 Chromium 15/15 | 开发验证通过 |
+| Manifest V3 最小扩展烟雾测试 | `tests/index.html`、`tests/test-harness.js`、`tests/smoke-tests.js` | 2026-07-13，用户手工 Chromium，8/8 | Chromium 验收通过 |
+| 版本化本地配置存储测试 | `tests/storage-tests.js`、`storage.js` | 2026-07-13，Node.js `24.14.0` 15/15；用户手工 Chromium 15/15 | Chromium 验收通过 |
 
 ## 测试文件说明
 
@@ -23,7 +23,7 @@
 - 覆盖行为：扩展上下文、Manifest 身份与最低版本、工具栏弹窗、精确权限、HTTPS-only 可选权限、禁止的越界入口、浏览器 API 命名空间和弹窗资源结构。
 - 最近核验：2026-07-13，Microsoft Edge `150.0.4078.48`；默认模式 8 项通过、0 项失败，故障演示模式 8 项通过、1 项预期失败。
 - 结果说明：故障演示模式的失败由 `smoke-tests.js` 主动抛出，用于验证失败详情和汇总状态，不是产品缺陷。
-- 当前核验：用户在扩展 ID `koonkflbgknnlchnppiaojdelhcakfib` 的已旁加载 Chromium 上执行当前 `?includeFailure=1` 版本；8 项烟雾场景全部通过，附加的单项失败为预期故障演示。浏览器产品与版本未在本次结果中重新报告。
+- 当前核验：用户作为测试协作者在扩展 ID `koonkflbgknnlchnppiaojdelhcakfib` 的已旁加载 Chromium 上执行当前 `?includeFailure=1` 版本；8 项烟雾场景全部通过，附加的单项失败为预期故障演示。浏览器产品与版本未在本次结果中重新报告。
 
 ### 版本化本地配置存储测试
 

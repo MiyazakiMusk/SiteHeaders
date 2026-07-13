@@ -13,9 +13,9 @@
 | --- | --- | --- | --- |
 | 扩展清单 | `manifest.json` | Manifest V3 工具栏动作 | 已实现 |
 | 静态弹窗 | `popup.html`、`popup.css` | `action.default_popup` | 已实现 |
-| 本地配置存储 | `storage.js` | ES Module 导出 | Chromium 开发验证通过 |
-| 浏览器测试入口 | `tests/index.html` | 扩展内部测试页面 | Chromium 开发验证通过 |
-| 测试工具 | `tests/test-harness.js` | ES Module 导出 | Chromium 开发验证通过 |
+| 本地配置存储 | `storage.js` | ES Module 导出 | Chromium 验收通过 |
+| 浏览器测试入口 | `tests/index.html` | 扩展内部测试页面 | Chromium 验收通过 |
+| 测试工具 | `tests/test-harness.js` | ES Module 导出 | Chromium 验收通过 |
 
 ## 模块详情
 
