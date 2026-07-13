@@ -15,7 +15,8 @@
 | 静态弹窗 | `popup.html`、`popup.css` | `action.default_popup` | 已实现 |
 | 本地配置存储 | `storage.js` | ES Module 导出 | Chromium 验收通过 |
 | 输入与匹配校验 | `validation.js` | ES Module 导出 | Chromium 验收通过 |
-| 浏览器测试入口 | `tests/index.html` | 扩展内部测试页面 | 43 项 Chromium 验收通过 |
+| DNR 动态规则编译 | `rules.js` | ES Module 导出 | Chromium 验收通过 |
+| 浏览器测试入口 | `tests/index.html` | 扩展内部测试页面 | 56 项 Chromium 验收通过 |
 | 测试工具 | `tests/test-harness.js` | ES Module 导出 | Chromium 验收通过 |
 
 ## 模块详情
@@ -49,12 +50,22 @@
 - 请求头约束：名称须为 HTTP token，值须含非空白内容且不含 CR/LF，同配置名称按大小写无关去重；拒绝 Fetch forbidden request-header、`Proxy-`/`Sec-` 前缀及危险方法覆盖值，允许 `Authorization` 和普通自定义头。
 - 调用约束：`storage.js` 仍只负责版本与结构契约；后续保存事务须先通过业务校验和 DNR 正则支持检查，再写入存储或编译规则。权限结果仅包含 origin 粒度，通配规则显式返回主域和通配域两项。
 
+### 确定且可重建的 DNR 动态规则
+
+- 真实路径：`rules.js`。
+- 职责：从 v1 本地状态确定生成 DNR `modifyHeaders` 动态规则，并通过可注入 API 读取旧规则、以单次原子操作完整替换派生规则。
+- 公开入口：导出 `compileDynamicRules(state)` 和异步 `replaceDynamicRules(state, dnrApi)`；后者省略 `dnrApi` 时使用 `chrome.declarativeNetRequest`，测试可注入兼容 `getDynamicRules()` 与 `updateDynamicRules()` 的替身。
+- 成功结果：编译返回 `{ ok: true, rules }`；替换返回 `{ ok: true, rules, removedRuleIds }`。每个启用配置生成两条共享 priority 和请求头动作的互斥规则：一条使用 `resourceTypes: ["main_frame"]`，另一条使用 `excludedResourceTypes: ["main_frame"]`，合计覆盖匹配目标 URL 下的全部当前及未来资源类型。
+- 确定性约束：不同配置的 priority 依次按更长路径、精确域优于通配域、较新 `updatedAt`、UTF-16 顺序较小的配置 ID 决胜；同配置规则对共享 priority。规则 ID 从配置 ID 的正 31 位稳定哈希开始，按配置 ID 及固定的主框架、非主框架顺序处理全局碰撞；配置、规则范围和请求头输出均按稳定顺序生成。
+- 失败结果：状态或启用配置校验失败沿用存储/输入校验错误并补充 `profileId`、`profileIndex`；DNR API 失败使用 `dnr_unavailable`、`dnr_read_failed` 或 `dnr_update_failed`，异常保留 `cause`，失败结果不包含 `rules`。
+- 调用约束：总开关关闭时生成空规则集；配置或请求头关闭时不生成对应内容；替换操作先成功编译并读取全部旧动态规则，再恰好调用一次 `updateDynamicRules({ removeRuleIds, addRules })`。浏览器保证该调用全成或全败，本模块不负责存储回滚或权限事务。
+
 ### 浏览器原生测试入口
 
-- 真实路径：`tests/index.html`、`tests/test-harness.js`、`tests/smoke-tests.js`、`tests/storage-tests.js`、`tests/validation-tests.js`。
-- 职责：在已旁加载扩展的页面上下文中验证 Manifest、权限边界、Chrome API、弹窗资源、版本化存储及输入匹配契约。
-- 公开入口：`test-harness.js` 导出 `assert`、`assertEqual`、`assertSetEqual`、`assertDeepEqual` 和 `runTests`；`smoke-tests.js` 汇总 8 项烟雾、15 项存储、19 项纯校验及 1 项真实 Chromium DNR 正则支持测试。
+- 真实路径：`tests/index.html`、`tests/test-harness.js`、`tests/smoke-tests.js`、`tests/storage-tests.js`、`tests/validation-tests.js`、`tests/rules-tests.js`。
+- 职责：在已旁加载扩展的页面上下文中验证 Manifest、权限边界、Chrome API、弹窗资源、版本化存储、输入匹配、动态规则编译契约及测试前后真实状态不变。
+- 公开入口：`test-harness.js` 导出 `assert`、`assertEqual`、`assertSetEqual`、`assertDeepEqual` 和 `runTests`；`smoke-tests.js` 汇总 8 项烟雾、15 项存储、19 项纯校验、13 项规则及 1 项真实 Chromium DNR 正则支持测试，其中最后一项烟雾测试只读比较 `siteHeadersState` 与动态规则的前后快照。
 - 输出：逐项生成通过或失败结果、错误堆栈和汇总，并在 `<html data-test-status>` 暴露 `passed` 或 `failed`。
-- 调用约束：默认 URL 为 `chrome-extension://<扩展ID>/tests/index.html`，当前执行 43 项；追加 `?includeFailure=1` 会增加一项预期失败。测试资产无第三方依赖，不修改真实本地配置；当前 43 项正常场景已由用户在旁加载的 Chromium 扩展上下文执行并全部通过。
+- 调用约束：默认 URL 为 `chrome-extension://<扩展ID>/tests/index.html`，当前执行 56 项；追加 `?includeFailure=1` 会增加一项预期失败。测试资产无第三方依赖，不修改真实本地配置或动态规则；当前 56 项正常场景已在 Microsoft Edge `150.0.4078.48` 通过。
 
-设计大纲提到的 `popup.js`、`rules.js` 及其概念数据结构仍为建议方案。只有相应文件和调用关系实际存在后，才在本文件新增模块详情。
+设计大纲提到的 `popup.js` 及其概念数据结构仍为建议方案。只有相应文件和调用关系实际存在后，才在本文件新增模块详情。
