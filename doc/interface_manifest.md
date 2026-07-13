@@ -9,14 +9,29 @@
 
 ## 模块索引
 
-当前仓库没有扩展源码、`manifest.json`、JavaScript 模块或其他可执行入口，因此没有可登记的已实现模块或公开接口。
-
 | 模块 | 真实路径 | 公开入口 | 状态 |
 | --- | --- | --- | --- |
-| 暂无 | — | — | 等待源码落地并核验 |
+| 扩展清单 | `manifest.json` | Manifest V3 工具栏动作 | 已实现 |
+| 静态弹窗 | `popup.html`、`popup.css` | `action.default_popup` | 已实现 |
+| 浏览器测试入口 | `tests/index.html` | 扩展内部测试页面 | 已实现，待浏览器执行 |
+| 测试工具 | `tests/test-harness.js` | ES Module 导出 | 已实现，待浏览器执行 |
 
 ## 模块详情
 
-当前无可展开的真实模块。
+### 扩展清单与工具栏入口
 
-设计大纲提到的 `popup.js`、`rules.js`、`storage.js`、`validation.js` 及其概念数据结构均为建议方案。只有相应文件和调用关系实际存在后，才在本文件新增模块详情。
+- 真实路径：`manifest.json`、`popup.html`、`popup.css`。
+- 职责：声明 SiteHeaders `0.1.0` 的 Manifest V3 工具栏弹窗，并展示当前仅完成基础入口的准确状态。
+- 公开入口：`action.default_popup` 指向 `popup.html`；没有独立设置页、后台服务或内容脚本。
+- 权限约束：固定权限仅为 `storage`、`activeTab` 和 `declarativeNetRequestWithHostAccess`；可选网站权限仅为 `https://*/*`，没有永久 `host_permissions`。
+- 调用约束：弹窗为无脚本静态页面，只加载仓库内 `popup.css`；配置管理和请求头注入尚未实现。
+
+### 浏览器原生测试入口
+
+- 真实路径：`tests/index.html`、`tests/test-harness.js`、`tests/smoke-tests.js`。
+- 职责：在已旁加载扩展的页面上下文中验证 Manifest、权限边界、Chrome API 可用性和弹窗资源。
+- 公开入口：`test-harness.js` 导出 `assert`、`assertEqual`、`assertSetEqual` 和 `runTests`；`smoke-tests.js` 负责注册并执行 8 项烟雾测试。
+- 输出：逐项生成通过或失败结果、错误堆栈和汇总，并在 `<html data-test-status>` 暴露 `passed` 或 `failed`。
+- 调用约束：默认 URL 为 `chrome-extension://<扩展ID>/tests/index.html`；追加 `?includeFailure=1` 会增加一项预期失败，用于核验失败结果展示。测试资产无第三方依赖，但当前尚无真实浏览器执行证据。
+
+设计大纲提到的 `popup.js`、`rules.js`、`storage.js`、`validation.js` 及其概念数据结构仍为建议方案。只有相应文件和调用关系实际存在后，才在本文件新增模块详情。

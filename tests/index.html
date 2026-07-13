@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SiteHeaders 浏览器测试</title>
+    <link rel="stylesheet" href="../popup.css">
+    <script type="module" src="smoke-tests.js"></script>
+  </head>
+  <body class="test-page">
+    <main class="test-shell">
+      <h1>SiteHeaders 浏览器测试</h1>
+      <p class="test-intro">验证最小扩展入口、权限边界和弹窗资源。</p>
+      <p class="test-intro">在地址末尾追加 <code>?includeFailure=1</code> 可验证失败结果展示。</p>
+      <p id="test-summary" class="test-summary" data-status="running" aria-live="polite">正在运行测试…</p>
+      <ol id="test-results" class="test-results" aria-label="测试结果"></ol>
+      <noscript>此测试入口需要启用 JavaScript。</noscript>
+    </main>
+  </body>
+</html>

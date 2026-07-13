@@ -1,0 +1,89 @@
+import { assert, assertEqual, assertSetEqual, runTests } from "./test-harness.js";
+
+const expectedPermissions = [
+  "activeTab",
+  "declarativeNetRequestWithHostAccess",
+  "storage",
+];
+
+const manifest = chrome.runtime.getManifest();
+
+const tests = [
+  {
+    name: "运行于扩展上下文",
+    run() {
+      assert(chrome.runtime.id, "chrome.runtime.id 不可用");
+      assert(location.protocol === "chrome-extension:", "测试页不是扩展页面");
+    },
+  },
+  {
+    name: "Manifest 使用预期身份与最低版本",
+    run() {
+      assertEqual(manifest.manifest_version, 3, "manifest_version 不正确");
+      assertEqual(manifest.name, "SiteHeaders", "扩展名称不正确");
+      assertEqual(manifest.version, "0.1.0", "扩展版本不正确");
+      assertEqual(manifest.minimum_chrome_version, "96", "最低 Chrome 版本不正确");
+    },
+  },
+  {
+    name: "工具栏动作只配置弹窗入口",
+    run() {
+      assertEqual(manifest.action?.default_title, "SiteHeaders", "工具栏标题不正确");
+      assertEqual(manifest.action?.default_popup, "popup.html", "弹窗入口不正确");
+    },
+  },
+  {
+    name: "扩展权限保持为精确基线",
+    run() {
+      assertSetEqual(manifest.permissions ?? [], expectedPermissions, "权限集合不正确");
+    },
+  },
+  {
+    name: "可选网站权限仅允许 HTTPS",
+    run() {
+      assertSetEqual(manifest.optional_host_permissions ?? [], ["https://*/*"], "可选网站权限不正确");
+    },
+  },
+  {
+    name: "未声明超出当前任务的入口",
+    run() {
+      for (const key of ["background", "content_scripts", "declarative_net_request", "host_permissions"]) {
+        assert(!(key in manifest), `不应声明 ${key}`);
+      }
+    },
+  },
+  {
+    name: "后续任务所需浏览器 API 可用",
+    run() {
+      assert(chrome.storage?.local, "chrome.storage.local 不可用");
+      assert(chrome.declarativeNetRequest, "chrome.declarativeNetRequest 不可用");
+    },
+  },
+  {
+    name: "弹窗资源可读取且结构正确",
+    async run() {
+      const response = await fetch(chrome.runtime.getURL("popup.html"));
+      assert(response.ok, `popup.html 读取失败：${response.status}`);
+
+      const documentText = await response.text();
+      const popup = new DOMParser().parseFromString(documentText, "text/html");
+      assertEqual(popup.documentElement.lang, "zh-CN", "弹窗语言不正确");
+      assertEqual(popup.title, "SiteHeaders", "弹窗标题不正确");
+      assertEqual(popup.querySelector("h1")?.textContent, "SiteHeaders", "弹窗主标题不正确");
+      assertEqual(popup.querySelector("h2")?.textContent, "基础入口已就绪", "弹窗状态不正确");
+      assertEqual(popup.querySelector('link[rel="stylesheet"]')?.getAttribute("href"), "popup.css", "弹窗样式入口不正确");
+      assertEqual(popup.querySelectorAll("script").length, 0, "弹窗不应加载脚本");
+    },
+  },
+];
+
+if (new URLSearchParams(location.search).has("includeFailure")) {
+  tests.push({
+    name: "演示失败结果",
+    run() {
+      throw new Error("这是用于验证失败结果展示的预期错误。");
+    },
+  });
+}
+
+await runTests(tests);
