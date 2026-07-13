@@ -13,7 +13,7 @@
 | --- | --- | --- | --- |
 | Manifest V3 最小扩展烟雾测试 | `tests/index.html`、`tests/test-harness.js`、`tests/smoke-tests.js` | 2026-07-13，用户手工 Chromium，8/8 | Chromium 验收通过 |
 | 版本化本地配置存储测试 | `tests/storage-tests.js`、`storage.js` | 2026-07-13，Node.js `24.14.0` 15/15；用户手工 Chromium 15/15 | Chromium 验收通过 |
-| 限定输入与匹配校验测试 | `tests/validation-tests.js`、`validation.js` | 2026-07-13，Node.js `24.14.0` 19/19 | 纯模块开发验证通过，Chromium 待验收 |
+| 限定输入与匹配校验测试 | `tests/validation-tests.js`、`validation.js` | 2026-07-13，Node.js `24.14.0` 19/19；用户手工 Chromium 20/20 | Chromium 验收通过 |
 
 ## 测试文件说明
 
@@ -40,8 +40,8 @@
 - 已执行步骤：使用本机 Node.js `24.14.0` 导入 `validationTests` 并逐项执行，得到 19/19 通过；同时重新执行 15 项存储回归，纯模块合计 34/34，并对新增和受影响 JavaScript 执行 `node --check`。
 - 覆盖行为：精确与通配 DNS、标签边界、HTTPS-only、路径目录边界、Unicode URL 编码、最小 origin 权限、DNR 正则边界、非法模式、HTTP token、值与换行、重复名称、Fetch 受限请求头、危险方法覆盖值、配置规范化不修改输入，以及 DNR 支持检查的成功、不支持和异常返回。
 - 隔离方式：纯模块测试使用 URL 标准对象和可注入 DNR API 替身，不申请网站权限、不安装动态规则、不读取或修改真实本地配置。
-- 当前核验：19/19 纯校验测试和 15/15 存储回归通过；`browserValidationTests` 中调用真实 Chromium `isRegexSupported()` 的单项及完整 43 项扩展测试页尚未执行，不计入已通过结果。
+- 当前核验：本机复验 19/19 纯校验测试和 15/15 存储回归通过，并以无依赖命令补充确认非法目标 URL 错误契约与 `Authorization` 成功路径；用户在旁加载的 Chromium 扩展上下文执行当前 `?includeFailure=1` 测试页，19 项纯校验和 1 项真实 `isRegexSupported()` 测试全部通过，完整结果为 43 项正常场景通过、1 项预期故障演示失败。浏览器产品与版本未在本次结果中重新报告。
 
 ## 已知覆盖空白
 
-当前存储测试不覆盖真实 `chrome.storage.local` 数据往返；输入校验测试尚未在 Chromium 执行真实 DNR 正则支持检查，也不覆盖动态规则安装、权限事务、完整 UI、重启恢复或服务端联调。明确要求跨浏览器差异验证的后续任务仍须分别在 Chrome 与 Edge 执行；具体待核验区域见 `doc/test_progress.md`。
+当前存储测试不覆盖真实 `chrome.storage.local` 数据往返；输入校验测试不覆盖动态规则安装、权限事务、完整 UI、重启恢复或服务端联调。浏览器产品与版本未在本次结果中重新报告；明确要求跨浏览器差异验证的后续任务仍须分别在 Chrome 与 Edge 执行，具体待核验区域见 `doc/test_progress.md`。

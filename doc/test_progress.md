@@ -51,20 +51,20 @@
 - 功能分支：`feat/input-validation`
 - 实际 diff：`validation.js`、`tests/validation-tests.js`、测试汇总入口及相关协作文档
 - 开发验证：Node.js `24.14.0` 对新增和受影响 JavaScript 完成语法检查；无依赖 runner 执行 15 项存储和 19 项纯校验测试，34/34 通过；Manifest 静态解析、精确权限边界和 `git diff --check` 通过
-- 测试环境：开发验证为 Node.js `24.14.0`；扩展内部 43 项默认测试尚未在 Chromium 执行
-- 测试结论：纯模块与静态开发验证通过，无已知缺陷；真实 Chromium DNR 正则支持、扩展模块加载和测试页汇总仍待测试协作者核验，当前不得合并
+- 测试环境：2026-07-13，本机 Node.js `24.14.0`；用户作为本轮测试协作者在已旁加载的 Chromium 扩展上下文执行当前 `?includeFailure=1` 测试页，浏览器产品与版本未在本次结果中重新报告
+- 测试结论：34/34 纯模块回归、补充契约检查、Manifest 权限边界及 43 项 Chromium 正常场景全部通过；故障演示按预期产生唯一失败，没有未解决缺陷，满足本地合并条件
 
 ### 待测试场景
 
-- [ ] 在 Edge `150.0.4078.48` 或当前稳定 Chrome 中重新加载 `feat/input-validation` 工作树，确认扩展无错误、工具栏弹窗仍可打开且静态状态未被误改。
-- [ ] 打开 `chrome-extension://<扩展ID>/tests/index.html`，确认默认 43 项通过、0 项失败；新增的真实 `chrome.declarativeNetRequest.isRegexSupported()` 场景必须通过。
-- [ ] 追加 `?includeFailure=1`，确认 43 项正常场景通过且只有 1 项预期故障演示失败，错误详情仍准确。
-- [ ] 核对精确域、主域与多级子域通配、相似恶意域、HTTPS-only、路径目录边界、Unicode 路径编码、查询忽略和目标端口场景。
-- [ ] 核对非法协议、IP、`localhost`、Unicode 主机、输入端口、查询、片段、DNS 标签、星号、路径和 percent-encoding 均返回明确失败。
-- [ ] 核对请求头 token、空白值、CR/LF、大小写重复、无请求头、无启用请求头、完整 Fetch 保守拒绝集、危险方法覆盖值，以及 `Authorization` 和普通自定义头成功路径。
-- [ ] 确认 8 项烟雾和 15 项存储回归全部通过，测试未读取、创建、覆盖或删除真实 `siteHeadersState`。
+- [x] 已旁加载的当前功能分支可运行扩展内部测试页；扩展上下文、Manifest 工具栏入口和弹窗资源结构通过，弹窗业务文件未变化，既有工具栏弹窗手工验收仍适用。
+- [x] `?includeFailure=1` 模式中的全部 43 项正常测试通过，其中真实 `chrome.declarativeNetRequest.isRegexSupported()` 场景通过；该模式只在默认集合后附加故障演示，因此等价覆盖默认 43 项。
+- [x] 故障演示得到 43 项通过、1 项预期失败，失败详情为“这是用于验证失败结果展示的预期错误”。
+- [x] 精确域、主域与多级子域通配、相似恶意域、HTTPS-only、路径目录边界、Unicode 路径编码、查询忽略和目标端口场景均有对应通过项。
+- [x] 非法协议、IP、`localhost`、Unicode 主机、输入端口、查询、片段、DNS 标签、星号、路径和 percent-encoding 均有对应失败断言；补充命令确认非法目标 URL 返回 `invalid_pattern` 且路径为 `url`。
+- [x] 请求头 token、空白值、CR/LF、大小写重复、无请求头、无启用请求头、完整 Fetch 保守拒绝集和危险方法覆盖值均通过；补充命令再次确认 `Authorization` 成功路径。
+- [x] 8 项烟雾、15 项存储、19 项纯校验及 1 项真实 DNR 支持测试全部通过；测试使用替身，不读取、创建、覆盖或删除真实 `siteHeadersState`。
 - 主要回归风险：扩展 CSP 或模块路径阻止新增 ES Module；Chromium RE2 与 JavaScript RegExp 行为差异；权限 origin 顺序或通配语义偏差；URL 编码与路径大小写导致误匹配；受限请求头策略误拒绝 `Authorization` 或漏过浏览器保留头。
-- 结果与缺陷：Chromium 场景尚未执行；当前仅确认 34/34 纯模块与静态检查通过，无已知开发缺陷。
+- 结果与缺陷：本任务全部通过；`?includeFailure=1` 的单项失败为预期测试工具演示，不是产品缺陷。没有未解决缺陷。
 
 ## 后续产品测试区域
 

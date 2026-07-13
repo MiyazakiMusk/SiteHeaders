@@ -38,7 +38,7 @@
   - 非目标：端口、查询参数、URL 片段、任意正则输入、路径级浏览器授权或用户自定义资源类型。
   - 验收标准：设计大纲列出的合法模式可规范化并准确匹配；相似恶意域名、HTTP、端口、非法星号和非法路径均被拒绝；路径前缀正确包含后代且排除非目标路径；所有请求头敏感输入场景有浏览器原生测试；权限结果只表达浏览器实际支持的 origin 粒度。
   - 依赖或建议验证：实现时以届时 Chrome 官方文档复核 Match Patterns、DNR 正则支持和可修改请求头限制。
-  - 完成记录：`feat/input-validation` 已实现 `validation.js`、19 项可注入纯校验测试和 1 项真实 Chromium DNR 正则支持测试入口；采用 ASCII DNS、Unicode 路径 URL 编码、HTTPS-only、Fetch 保守受限请求头策略及显式主域/通配域权限推导。Node.js `24.14.0` 语法检查、34/34 纯模块回归、Manifest 权限边界和 `git diff --check` 通过；43 项扩展内部测试等待测试协作者在 Chromium 执行。
+  - 完成记录：`feat/input-validation` 已实现 `validation.js`、19 项可注入纯校验测试和 1 项真实 Chromium DNR 正则支持测试入口；采用 ASCII DNS、Unicode 路径 URL 编码、HTTPS-only、Fetch 保守受限请求头策略及显式主域/通配域权限推导。Node.js `24.14.0` 语法检查、34/34 纯模块回归、Manifest 权限边界和 `git diff --check` 通过；用户在旁加载的 Chromium 扩展上下文执行当前测试页，43 项正常场景全部通过，附加的单项失败为预期故障演示。
 
 - [ ] 编译确定且可重建的 DNR 动态规则
   - 目标：从有效配置稳定生成只作用于目标 HTTPS 请求的动态请求头规则。

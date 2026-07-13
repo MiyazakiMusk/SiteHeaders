@@ -14,8 +14,8 @@
 | 扩展清单 | `manifest.json` | Manifest V3 工具栏动作 | 已实现 |
 | 静态弹窗 | `popup.html`、`popup.css` | `action.default_popup` | 已实现 |
 | 本地配置存储 | `storage.js` | ES Module 导出 | Chromium 验收通过 |
-| 输入与匹配校验 | `validation.js` | ES Module 导出 | 开发验证通过，待 Chromium 验收 |
-| 浏览器测试入口 | `tests/index.html` | 扩展内部测试页面 | 既有 23 项验收通过，新增 20 项待验收 |
+| 输入与匹配校验 | `validation.js` | ES Module 导出 | Chromium 验收通过 |
+| 浏览器测试入口 | `tests/index.html` | 扩展内部测试页面 | 43 项 Chromium 验收通过 |
 | 测试工具 | `tests/test-harness.js` | ES Module 导出 | Chromium 验收通过 |
 
 ## 模块详情
@@ -55,6 +55,6 @@
 - 职责：在已旁加载扩展的页面上下文中验证 Manifest、权限边界、Chrome API、弹窗资源、版本化存储及输入匹配契约。
 - 公开入口：`test-harness.js` 导出 `assert`、`assertEqual`、`assertSetEqual`、`assertDeepEqual` 和 `runTests`；`smoke-tests.js` 汇总 8 项烟雾、15 项存储、19 项纯校验及 1 项真实 Chromium DNR 正则支持测试。
 - 输出：逐项生成通过或失败结果、错误堆栈和汇总，并在 `<html data-test-status>` 暴露 `passed` 或 `failed`。
-- 调用约束：默认 URL 为 `chrome-extension://<扩展ID>/tests/index.html`，当前执行 43 项；追加 `?includeFailure=1` 会增加一项预期失败。测试资产无第三方依赖，不修改真实本地配置；既有 23 项已在 Chromium 通过，新增 20 项等待功能分支测试交接。
+- 调用约束：默认 URL 为 `chrome-extension://<扩展ID>/tests/index.html`，当前执行 43 项；追加 `?includeFailure=1` 会增加一项预期失败。测试资产无第三方依赖，不修改真实本地配置；当前 43 项正常场景已由用户在旁加载的 Chromium 扩展上下文执行并全部通过。
 
 设计大纲提到的 `popup.js`、`rules.js` 及其概念数据结构仍为建议方案。只有相应文件和调用关系实际存在后，才在本文件新增模块详情。
