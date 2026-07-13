@@ -9,16 +9,20 @@
 
 ## 模块索引
 
-当前没有可归档的测试模块。仓库尚无测试文件、测试运行器、已确认测试命令或手工测试执行证据。
-
 | 测试模块 | 测试资产 | 最近执行证据 | 状态 |
 | --- | --- | --- | --- |
-| 暂无 | — | — | 等待真实测试资产落地并执行 |
+| Manifest V3 最小扩展烟雾测试 | `tests/index.html`、`tests/test-harness.js`、`tests/smoke-tests.js` | 2026-07-13，Edge `150.0.4078.48` | Edge 通过，Chrome 待验证 |
 
 ## 测试文件说明
 
-当前无测试文件可说明。设计大纲建议的 `tests/pattern-tests.html`、`tests/pattern-tests.js` 以及浏览器、UI、Cloudflare/Nginx 场景均未在仓库中实现或执行，因此不作为本清单资产。
+### Manifest V3 最小扩展烟雾测试
+
+- 真实路径：`tests/index.html`、`tests/test-harness.js`、`tests/smoke-tests.js`。
+- 执行步骤：旁加载仓库根目录后，打开 `chrome-extension://koonkflbgknnlchnppiaojdelhcakfib/tests/index.html`；再追加 `?includeFailure=1` 验证失败结果展示。
+- 覆盖行为：扩展上下文、Manifest 身份与最低版本、工具栏弹窗、精确权限、HTTPS-only 可选权限、禁止的越界入口、浏览器 API 命名空间和弹窗资源结构。
+- 最近核验：2026-07-13，Microsoft Edge `150.0.4078.48`；默认模式 8 项通过、0 项失败，故障演示模式 8 项通过、1 项预期失败。
+- 结果说明：故障演示模式的失败由 `smoke-tests.js` 主动抛出，用于验证失败详情和汇总状态，不是产品缺陷。
 
 ## 已知覆盖空白
 
-在首个测试资产获得执行证据前，全部产品行为均处于未验证状态；具体待核验区域见 `doc/test_progress.md`。后续登记资产时，应把该资产未覆盖的行为同时记录在本节。
+当前尚无 Chrome 执行证据；Edge 验证也未覆盖后续配置存储、校验、DNR 编译、权限事务、完整 UI、重启恢复或服务端联调行为。具体待核验区域见 `doc/test_progress.md`。

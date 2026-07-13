@@ -13,17 +13,19 @@
 - 功能分支：`feat/mv3-scaffold`
 - 实际 diff：`manifest.json`、`popup.html`、`popup.css`、`tests/` 及相关协作文档
 - 开发验证：PowerShell 成功解析 Manifest，并通过精确权限、HTTPS-only 可选主机权限和禁止字段检查；`git diff --cached --check` 已通过
-- 交接状态：实现完成，浏览器操控按用户要求暂停；以下 Chrome/Edge 验收均由用户执行，未取得结果前保持 `[ ]`
+- 测试环境：Microsoft Edge `150.0.4078.48`，扩展 ID `koonkflbgknnlchnppiaojdelhcakfib`，2026-07-13 用户手工执行
+- 交接状态：Edge 验收已通过且无报告缺陷；浏览器操控继续按用户要求暂停，Chrome 稳定版验收未完成，因此不满足本地合并条件
 
 ### 待测试场景
 
 - [ ] 在当前稳定版 Chrome 中从仓库根目录加载已解压扩展，确认无清单或运行时错误，并记录完整版本。
-- [ ] 点击工具栏动作，确认只打开 SiteHeaders 弹窗，且显示“基础入口已就绪”和配置管理尚未实现的准确状态。
-- [ ] 打开 `chrome-extension://<扩展ID>/tests/index.html`，确认 8 项通过、0 项失败，`data-test-status="passed"` 且控制台无错误。
-- [ ] 打开同一测试页并追加 `?includeFailure=1`，确认 8 项通过、1 项预期失败，错误详情可见且 `data-test-status="failed"`。
-- [ ] 在当前稳定版 Edge 中重复旁加载、弹窗和默认测试页场景，并记录完整版本。
-- [ ] 核对扩展详情只声明 `storage`、`activeTab`、`declarativeNetRequestWithHostAccess`，没有永久网站权限；可选范围仅为 HTTPS。
+- [x] 在 Edge 中点击工具栏动作，只打开 SiteHeaders 弹窗，且显示“基础入口已就绪”和配置管理尚未实现的准确状态。
+- [x] 打开 `chrome-extension://koonkflbgknnlchnppiaojdelhcakfib/tests/index.html`，默认 8 项通过、0 项失败。
+- [x] 打开同一测试页并追加 `?includeFailure=1`，得到 8 项通过、1 项预期失败；错误详情正确显示“这是用于验证失败结果展示的预期错误”。
+- [x] 在 Edge `150.0.4078.48` 中完成旁加载、弹窗和测试页场景，无报告缺陷。
+- [x] 测试确认 Manifest 权限仅为 `storage`、`activeTab`、`declarativeNetRequestWithHostAccess`，没有永久网站权限；可选范围仅为 HTTPS。
 - 主要回归风险：Manifest 字段或权限在目标浏览器中不兼容、扩展 CSP 阻止 ES Modules、测试页 API 命名空间不可用、360px 弹窗出现裁切或长文本溢出。
+- 结果与缺陷：Edge 已通过；`?includeFailure=1` 中的单项失败为测试工具的预期演示，不是产品缺陷。Chrome 尚未执行。
 
 ## 后续产品测试区域
 
