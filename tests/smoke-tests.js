@@ -1,4 +1,5 @@
 import { assert, assertEqual, assertSetEqual, runTests } from "./test-harness.js";
+import { storageTests } from "./storage-tests.js";
 
 const expectedPermissions = [
   "activeTab",
@@ -8,7 +9,7 @@ const expectedPermissions = [
 
 const manifest = chrome.runtime.getManifest();
 
-const tests = [
+const smokeTests = [
   {
     name: "运行于扩展上下文",
     run() {
@@ -76,6 +77,8 @@ const tests = [
     },
   },
 ];
+
+const tests = [...smokeTests, ...storageTests];
 
 if (new URLSearchParams(location.search).has("includeFailure")) {
   tests.push({
