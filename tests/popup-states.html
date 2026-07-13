@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SiteHeaders 弹窗视觉状态</title>
+    <link rel="stylesheet" href="../popup.css">
+    <script type="module" src="popup-states.js"></script>
+  </head>
+  <body class="fixture-page">
+    <div class="fixture-toolbar">
+      <label for="fixture-select">视觉状态</label>
+      <select id="fixture-select">
+        <option value="multiple">多配置</option>
+        <option value="empty">空状态</option>
+        <option value="paused">扩展暂停</option>
+        <option value="long">长文本与滚动</option>
+        <option value="unavailable">不可访问标签页</option>
+        <option value="no-match">无匹配配置</option>
+        <option value="failed">规则恢复失败</option>
+      </select>
+    </div>
+    <div class="fixture-frame">
+      <main id="fixture-root" class="popup-shell"></main>
+    </div>
+  </body>
+</html>
