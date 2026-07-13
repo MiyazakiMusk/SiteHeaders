@@ -5,7 +5,7 @@
 | 项目 | 当前事实 |
 | --- | --- |
 | 目标 | 构建 SiteHeaders：为用户明确授权的 HTTPS 网站按域名和路径注入自定义请求头的 Chromium Manifest V3 扩展 |
-| 当前阶段 | 首个开发任务及其 Chromium 验收已完成，进入后续功能开发 |
+| 当前阶段 | 版本化本地配置存储已完成开发、Chromium 验收和本地合并，进入后续功能开发 |
 | 目标技术栈 | Manifest V3、原生 HTML/CSS/JavaScript ES Modules、Chrome/Edge；不设构建步骤和第三方运行时 |
 | 首版交付 | 面向可信技术用户提供 ZIP，解压后在 Chrome 或 Edge 中旁加载；不包含浏览器商店提交材料 |
 | 本地主分支 | `main`（已建立项目基线提交） |
@@ -47,7 +47,7 @@
 - Chromium Manifest V3 扩展，目标浏览器为 Google Chrome 与 Microsoft Edge。
 - 原生 HTML、CSS、JavaScript ES Modules；设计上不使用 React、Vue、Node.js、Python 或第三方运行时。
 - `manifest.json` 已声明 `storage`、`activeTab`、`declarativeNetRequestWithHostAccess` 及 `https://*/*` 可选网站权限；Edge `150.0.4078.48` 已验证，用户明确接受其等价满足本任务的 Chrome 验收。
-- 当前仓库没有依赖声明或构建脚本；`manifest.json`、`popup.html` 和 `tests/index.html` 已构成最小入口。
+- 当前仓库没有依赖声明或构建脚本；`manifest.json`、`popup.html`、`storage.js` 和 `tests/index.html` 已构成扩展入口、版本化存储核心与测试入口。
 
 ### 当前真实目录
 
@@ -56,21 +56,22 @@
 | `SiteHeaders-project-outline.md` | 首版产品目标、边界、架构与验收设想的设计基线 |
 | `SiteHeaders-assets/siteheaders-popup-concept.png` | 弹窗布局与视觉方向概念图 |
 | `manifest.json`、`popup.html`、`popup.css` | 可旁加载的 Manifest V3 清单与无脚本静态弹窗 |
-| `tests/` | 无第三方依赖的扩展内浏览器测试入口与烟雾测试 |
+| `storage.js` | v1 本地配置契约、严格结构校验及 `chrome.storage.local` 读写接口 |
+| `tests/` | 无第三方依赖的扩展内浏览器测试入口、烟雾测试和存储测试 |
 | `doc/` | AI 协作入口、进度、接口和测试文档 |
 | `LICENSE` | MPL-2.0 许可证文本 |
 | `.gitignore` | 系统、编辑器、环境、日志和扩展打包产物忽略规则 |
 
-设计大纲中的 `rules.js`、`storage.js`、`validation.js` 和 `icons/` 仍只是建议结构；文件实际创建前不得视为仓库入口或已实现模块。
+设计大纲中的 `rules.js`、`validation.js` 和 `icons/` 仍只是建议结构；文件实际创建前不得视为仓库入口或已实现模块。
 
 ## 开发与验证命令
 
 | 类别 | 当前命令与要求 |
 | --- | --- |
 | 相关验证 | `Get-Content manifest.json -Raw \| ConvertFrom-Json \| Out-Null`；另核对精确权限集合、HTTPS-only 可选主机权限及禁止字段 |
-| 完整验证 | 旁加载后打开 `chrome-extension://<扩展ID>/tests/index.html`；默认应为 8 项通过、0 项失败 |
+| 完整验证 | 旁加载后打开 `chrome-extension://<扩展ID>/tests/index.html`；默认应为 23 项通过、0 项失败 |
 | 合并前必需验证 | `git diff --check`、目标 Chromium 浏览器无错误旁加载、工具栏弹窗检查、默认测试页全部通过；一般烟雾任务可使用 Chrome 或 Edge 任一当前稳定版，明确的跨浏览器任务仍须分别验证 |
-| 可选验证 | 测试页追加 `?includeFailure=1` 应显示 8 项通过、1 项预期失败；Cloudflare + Nginx 场景属于后续任务 |
+| 可选验证 | 测试页追加 `?includeFailure=1` 应显示 23 项通过、1 项预期失败；Cloudflare + Nginx 场景属于后续任务 |
 
 `git status --short --branch` 可用于检查分支和工作区安全，但不等同于功能验证。不得为了填充本节而引入未经项目采用的包管理器、测试框架或临时命令。
 
@@ -79,7 +80,7 @@
 ### 公共规则：信息加载与事实标准
 
 1. 默认使用精炼中文交流和维护文档，代码标识符、路径、命令和配置项保留必要英文。
-2. 每轮完整读取适用的 `AGENTS.md` 和本文件；其余文档先查看标题、索引或搜索命中，只展开与当前目标、功能分支和实际 diff 相关的部分，信息不足时再扩大范围。
+2. 每轮完整读取本文件；其余文档先查看标题、索引或搜索命中，只展开与当前目标、功能分支和实际 diff 相关的部分，信息不足时再扩大范围。
 3. 代码同样渐进加载：先查看目录、配置、搜索结果、符号关系和差异清单，再读取相关入口、调用链与测试，不无差别加载整个仓库。
 4. 真实仓库和命令结果优先于文档；文档只记录已确认事实，不凭 Checkbox 或文件存在宣称实现、测试或合并已经完成。
 5. `project_progress.md` 的 `[x]` 表示实现和开发验证已经完成并提交到功能分支；`test_progress.md` 的 `[x]` 表示对应测试已经真实执行并通过；是否合并以 Git 历史为准。

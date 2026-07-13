@@ -20,6 +20,32 @@ export function assertSetEqual(actual, expected, message = "集合不相等") {
   });
 }
 
+export function assertDeepEqual(actual, expected, message = "值不深度相等") {
+  if (Object.is(actual, expected)) {
+    return;
+  }
+
+  if (Array.isArray(actual) || Array.isArray(expected)) {
+    assert(Array.isArray(actual) && Array.isArray(expected), message);
+    assertEqual(actual.length, expected.length, `${message}（数组长度）`);
+    actual.forEach((value, index) => {
+      assertDeepEqual(value, expected[index], `${message}[${index}]`);
+    });
+    return;
+  }
+
+  const actualIsObject = actual !== null && typeof actual === "object";
+  const expectedIsObject = expected !== null && typeof expected === "object";
+  assert(actualIsObject && expectedIsObject, message);
+
+  const actualKeys = Object.keys(actual).sort();
+  const expectedKeys = Object.keys(expected).sort();
+  assertSetEqual(actualKeys, expectedKeys, `${message}（对象字段）`);
+  for (const key of actualKeys) {
+    assertDeepEqual(actual[key], expected[key], `${message}.${key}`);
+  }
+}
+
 function appendResult(container, name, error) {
   const item = document.createElement("li");
   const status = error ? "failed" : "passed";
