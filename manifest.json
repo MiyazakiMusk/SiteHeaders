@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "SiteHeaders",
+  "version": "0.1.0",
+  "description": "Inject user-configured request headers into explicitly authorized HTTPS sites.",
+  "minimum_chrome_version": "96",
+  "action": {
+    "default_title": "SiteHeaders",
+    "default_popup": "popup.html"
+  },
+  "permissions": [
+    "storage",
+    "activeTab",
+    "declarativeNetRequestWithHostAccess"
+  ],
+  "optional_host_permissions": [
+    "https://*/*"
+  ]
+}

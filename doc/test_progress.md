@@ -8,11 +8,26 @@
 - 只有相关测试和必需验证全部通过、没有未解决缺陷且工作区安全时，测试协作者才能按项目工作流执行本地合并。
 - 已核验且应长期保留的测试资产同步归档到 `test_manifest.md`；从未执行的测试只保留在本文件。
 
-## 待开发任务初始化
+## 建立可加载的 Manifest V3 最小扩展与无依赖测试入口
 
-- 功能分支：待定
-- 实际 diff：无；当前仓库尚无源码或测试资产
-- 交接状态：等待开发任务初始化提示词建立首轮开发 Checklist 和功能分支
+- 功能分支：`feat/mv3-scaffold`
+- 实际 diff：`manifest.json`、`popup.html`、`popup.css`、`tests/` 及相关协作文档
+- 开发验证：PowerShell 成功解析 Manifest，并通过精确权限、HTTPS-only 可选主机权限和禁止字段检查；`git diff --cached --check` 已通过
+- 测试环境：Microsoft Edge `150.0.4078.48`，扩展 ID `koonkflbgknnlchnppiaojdelhcakfib`，2026-07-13 用户手工执行
+- 测试结论：Edge 验收已通过且无报告缺陷；用户明确接受该 Chromium/MV3 结果等价满足 Chrome 验收。本任务测试要求全部通过，无需追加独立复测任务
+
+### 待测试场景
+
+- [x] 用户明确接受 Edge `150.0.4078.48` 的无错误旁加载结果等价满足本任务的 Chrome 稳定版验收。
+- [x] 在 Edge 中点击工具栏动作，只打开 SiteHeaders 弹窗，且显示“基础入口已就绪”和配置管理尚未实现的准确状态。
+- [x] 打开 `chrome-extension://koonkflbgknnlchnppiaojdelhcakfib/tests/index.html`，默认 8 项通过、0 项失败。
+- [x] 打开同一测试页并追加 `?includeFailure=1`，得到 8 项通过、1 项预期失败；错误详情正确显示“这是用于验证失败结果展示的预期错误”。
+- [x] 在 Edge `150.0.4078.48` 中完成旁加载、弹窗和测试页场景，无报告缺陷。
+- [x] 测试确认 Manifest 权限仅为 `storage`、`activeTab`、`declarativeNetRequestWithHostAccess`，没有永久网站权限；可选范围仅为 HTTPS。
+- 主要回归风险：Manifest 字段或权限在目标浏览器中不兼容、扩展 CSP 阻止 ES Modules、测试页 API 命名空间不可用、360px 弹窗出现裁切或长文本溢出。
+- 结果与缺陷：本任务全部通过；`?includeFailure=1` 中的单项失败为测试工具的预期演示，不是产品缺陷。没有未解决缺陷。
+
+## 后续产品测试区域
 
 ### 待测试区域
 
@@ -23,7 +38,7 @@
 - [ ] UI 与无障碍：弹窗载体、紧凑布局、长文本、键盘与焦点、图标按钮名称、密钥遮挡和最终品牌替换。
 - [ ] Cloudflare + Nginx：使用自有 HTTPS 测试端点核验请求头，并观察源站 `444` 经 Cloudflare 后的真实客户端表现。
 
-以上条目来自产品设计基线，均未执行，不构成测试结果或测试资产。
+以上后续条目来自产品设计基线，均未执行，不构成测试结果或测试资产。
 
 ## 后续任务记录模板
 

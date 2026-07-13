@@ -5,13 +5,13 @@
 | 项目 | 当前事实 |
 | --- | --- |
 | 目标 | 构建 SiteHeaders：为用户明确授权的 HTTPS 网站按域名和路径注入自定义请求头的 Chromium Manifest V3 扩展 |
-| 当前阶段 | 实现前设计阶段；仓库尚无扩展源码、构建配置或测试资产 |
+| 当前阶段 | 首个开发任务及其 Chromium 验收已完成，进入后续功能开发 |
 | 目标技术栈 | Manifest V3、原生 HTML/CSS/JavaScript ES Modules、Chrome/Edge；不设构建步骤和第三方运行时 |
 | 首版交付 | 面向可信技术用户提供 ZIP，解压后在 Chrome 或 Edge 中旁加载；不包含浏览器商店提交材料 |
-| 本地主分支 | `main`（尚无首个提交） |
+| 本地主分支 | `main`（已建立项目基线提交） |
 | 许可证 | MPL-2.0，见 `LICENSE` |
-| 核心开发命令 | 待源码落地后确认；当前没有可执行的开发命令 |
-| 必需验证命令 | 待测试框架与扩展清单落地后确认；当前没有可执行且已验证的项目测试命令 |
+| 核心开发命令 | 无安装与构建步骤；直接从仓库根目录旁加载扩展 |
+| 必需验证命令 | 静态解析 Manifest、`git diff --check`，以及由用户执行 Chrome/Edge 旁加载和扩展内部测试页 |
 
 产品范围的当前权威来源是 `SiteHeaders-project-outline.md`。其中的目标与明确约定是当前设计基线；带有“建议”“后续”“候选”等措辞的内容仍属规划，不代表已经实现。
 
@@ -46,8 +46,8 @@
 
 - Chromium Manifest V3 扩展，目标浏览器为 Google Chrome 与 Microsoft Edge。
 - 原生 HTML、CSS、JavaScript ES Modules；设计上不使用 React、Vue、Node.js、Python 或第三方运行时。
-- 计划使用 `chrome.storage.local`、`chrome.declarativeNetRequest`、`chrome.permissions` 和 `activeTab`；具体权限声明与 API 组合尚未由实际 `manifest.json` 验证。
-- 当前仓库没有依赖声明、源码入口、构建脚本、扩展清单或测试入口。
+- `manifest.json` 已声明 `storage`、`activeTab`、`declarativeNetRequestWithHostAccess` 及 `https://*/*` 可选网站权限；Edge `150.0.4078.48` 已验证，用户明确接受其等价满足本任务的 Chrome 验收。
+- 当前仓库没有依赖声明或构建脚本；`manifest.json`、`popup.html` 和 `tests/index.html` 已构成最小入口。
 
 ### 当前真实目录
 
@@ -55,20 +55,22 @@
 | --- | --- |
 | `SiteHeaders-project-outline.md` | 首版产品目标、边界、架构与验收设想的设计基线 |
 | `SiteHeaders-assets/siteheaders-popup-concept.png` | 弹窗布局与视觉方向概念图 |
+| `manifest.json`、`popup.html`、`popup.css` | 可旁加载的 Manifest V3 清单与无脚本静态弹窗 |
+| `tests/` | 无第三方依赖的扩展内浏览器测试入口与烟雾测试 |
 | `doc/` | AI 协作入口、进度、接口和测试文档 |
 | `LICENSE` | MPL-2.0 许可证文本 |
 | `.gitignore` | 系统、编辑器、环境、日志和扩展打包产物忽略规则 |
 
-设计大纲中的 `manifest.json`、`popup.*`、`rules.js`、`storage.js`、`validation.js`、`icons/` 和 `tests/` 只是建议结构；文件实际创建前不得视为仓库入口或已实现模块。
+设计大纲中的 `rules.js`、`storage.js`、`validation.js` 和 `icons/` 仍只是建议结构；文件实际创建前不得视为仓库入口或已实现模块。
 
 ## 开发与验证命令
 
 | 类别 | 当前命令与要求 |
 | --- | --- |
-| 相关验证 | 待确认。开发任务落地测试资产后，记录只覆盖当前 diff 的最小命令 |
-| 完整验证 | 待确认。当前无测试运行器、构建器或完整测试命令 |
-| 合并前必需验证 | 待确认。至少应包含相关测试、项目约定的完整验证和目标浏览器手工验证；命令须以实际配置为准 |
-| 可选验证 | 设计基线建议 Chrome、Edge、Cloudflare + Nginx 场景验证，但当前均无执行证据 |
+| 相关验证 | `Get-Content manifest.json -Raw \| ConvertFrom-Json \| Out-Null`；另核对精确权限集合、HTTPS-only 可选主机权限及禁止字段 |
+| 完整验证 | 旁加载后打开 `chrome-extension://<扩展ID>/tests/index.html`；默认应为 8 项通过、0 项失败 |
+| 合并前必需验证 | `git diff --check`、目标 Chromium 浏览器无错误旁加载、工具栏弹窗检查、默认测试页全部通过；一般烟雾任务可使用 Chrome 或 Edge 任一当前稳定版，明确的跨浏览器任务仍须分别验证 |
+| 可选验证 | 测试页追加 `?includeFailure=1` 应显示 8 项通过、1 项预期失败；Cloudflare + Nginx 场景属于后续任务 |
 
 `git status --short --branch` 可用于检查分支和工作区安全，但不等同于功能验证。不得为了填充本节而引入未经项目采用的包管理器、测试框架或临时命令。
 
