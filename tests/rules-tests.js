@@ -89,6 +89,16 @@ export const rulesTests = [
     },
   },
   {
+    name: "规则：全部请求头关闭的配置生成零条规则",
+    run() {
+      const profile = createProfile({
+        headers: [createHeader({ enabled: false })],
+      });
+
+      assertDeepEqual(requireRules(createState([profile])), [], "无启用请求头时不应生成空动作规则");
+    },
+  },
+  {
     name: "规则：生成目标 URL 全资源类型的确定 DNR 结构",
     run() {
       const rules = requireRules(createState());

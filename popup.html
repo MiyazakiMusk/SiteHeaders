@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>SiteHeaders</title>
     <link rel="stylesheet" href="popup.css">
+    <script type="module" src="popup.js"></script>
   </head>
   <body class="popup-page">
     <main class="popup-shell">
@@ -15,8 +16,8 @@
       <section class="scaffold-status" aria-labelledby="scaffold-title">
         <span class="status-mark" aria-hidden="true"></span>
         <div>
-          <h2 id="scaffold-title">基础入口已就绪</h2>
-          <p>配置管理尚未实现。后续任务将接入站点规则、权限与请求头管理。</p>
+          <h2 id="scaffold-title">正在核对状态</h2>
+          <p id="scaffold-description" aria-live="polite">正在读取本地配置、网站权限与动态规则。</p>
         </div>
       </section>
     </main>

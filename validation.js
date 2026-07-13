@@ -272,7 +272,6 @@ export function validateProfileInput(profile) {
 
   const normalizedHeaders = [];
   const seenNames = new Set();
-  let hasEnabledHeader = false;
 
   for (const [index, header] of profile.headers.entries()) {
     const headerPath = `profile.headers[${index}]`;
@@ -317,18 +316,10 @@ export function validateProfileInput(profile) {
     }
     seenNames.add(canonicalName);
 
-    if (header.enabled) {
-      hasEnabledHeader = true;
-    }
-
     normalizedHeaders.push({
       ...header,
       name,
     });
-  }
-
-  if (!hasEnabledHeader) {
-    return failure("invalid_headers", "配置至少需要一条已启用的请求头", "profile.headers");
   }
 
   return {

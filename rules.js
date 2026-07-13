@@ -134,6 +134,10 @@ export function compileDynamicRules(state) {
       };
     }
 
+    if (!profileResult.profile.headers.some((header) => header.enabled)) {
+      continue;
+    }
+
     profiles.push({
       profile: profileResult.profile,
       patternInfo: profileResult.patternInfo,
