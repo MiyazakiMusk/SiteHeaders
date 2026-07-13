@@ -1,4 +1,5 @@
-import { assert, assertEqual, assertSetEqual, runTests } from "./test-harness.js";
+import { STORAGE_KEY } from "../storage.js";
+import { assert, assertDeepEqual, assertEqual, assertSetEqual, runTests } from "./test-harness.js";
 import { rulesTests } from "./rules-tests.js";
 import { storageTests } from "./storage-tests.js";
 import { browserValidationTests, validationTests } from "./validation-tests.js";
@@ -10,6 +11,26 @@ const expectedPermissions = [
 ];
 
 const manifest = chrome.runtime.getManifest();
+
+async function captureExtensionState() {
+  const [storage, dynamicRules] = await Promise.all([
+    chrome.storage.local.get(STORAGE_KEY),
+    chrome.declarativeNetRequest.getDynamicRules(),
+  ]);
+
+  return {
+    storage,
+    dynamicRules: [...dynamicRules].sort((left, right) => left.id - right.id),
+  };
+}
+
+let initialExtensionState;
+let initialStateError;
+try {
+  initialExtensionState = await captureExtensionState();
+} catch (error) {
+  initialStateError = error;
+}
 
 const smokeTests = [
   {
@@ -56,13 +77,6 @@ const smokeTests = [
     },
   },
   {
-    name: "后续任务所需浏览器 API 可用",
-    run() {
-      assert(chrome.storage?.local, "chrome.storage.local 不可用");
-      assert(chrome.declarativeNetRequest, "chrome.declarativeNetRequest 不可用");
-    },
-  },
-  {
     name: "弹窗资源可读取且结构正确",
     async run() {
       const response = await fetch(chrome.runtime.getURL("popup.html"));
@@ -80,12 +94,28 @@ const smokeTests = [
   },
 ];
 
+const environmentStateTest = {
+  name: "后续任务所需浏览器 API 可用且测试不修改真实状态",
+  async run() {
+    assert(chrome.storage?.local, "chrome.storage.local 不可用");
+    assert(chrome.declarativeNetRequest, "chrome.declarativeNetRequest 不可用");
+    if (initialStateError) {
+      throw initialStateError;
+    }
+
+    const finalExtensionState = await captureExtensionState();
+    assertDeepEqual(finalExtensionState.storage, initialExtensionState.storage, "测试不应修改 siteHeadersState");
+    assertDeepEqual(finalExtensionState.dynamicRules, initialExtensionState.dynamicRules, "测试不应修改真实动态规则");
+  },
+};
+
 const tests = [
   ...smokeTests,
   ...storageTests,
   ...validationTests,
   ...rulesTests,
   ...browserValidationTests,
+  environmentStateTest,
 ];
 
 if (new URLSearchParams(location.search).has("includeFailure")) {
