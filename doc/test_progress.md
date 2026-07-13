@@ -46,11 +46,30 @@
 - 主要回归风险：ES Module 跨目录导入被扩展 CSP 或路径解析阻止、Promise 形式的 Storage API 在目标 Chromium 中行为异常、测试汇总数量或预期失败模式失真、严格结构校验误接收未知字段或让失败结果携带可编译状态。
 - 结果与缺陷：本任务全部通过；`?includeFailure=1` 的单项失败为预期测试工具演示，不是产品缺陷。没有未解决缺陷。
 
+## 实现限定匹配、请求头和权限范围校验
+
+- 功能分支：`feat/input-validation`
+- 实际 diff：`validation.js`、`tests/validation-tests.js`、测试汇总入口及相关协作文档
+- 开发验证：Node.js `24.14.0` 对新增和受影响 JavaScript 完成语法检查；无依赖 runner 执行 15 项存储和 19 项纯校验测试，34/34 通过；Manifest 静态解析、精确权限边界和 `git diff --check` 通过
+- 测试环境：开发验证为 Node.js `24.14.0`；扩展内部 43 项默认测试尚未在 Chromium 执行
+- 测试结论：纯模块与静态开发验证通过，无已知缺陷；真实 Chromium DNR 正则支持、扩展模块加载和测试页汇总仍待测试协作者核验，当前不得合并
+
+### 待测试场景
+
+- [ ] 在 Edge `150.0.4078.48` 或当前稳定 Chrome 中重新加载 `feat/input-validation` 工作树，确认扩展无错误、工具栏弹窗仍可打开且静态状态未被误改。
+- [ ] 打开 `chrome-extension://<扩展ID>/tests/index.html`，确认默认 43 项通过、0 项失败；新增的真实 `chrome.declarativeNetRequest.isRegexSupported()` 场景必须通过。
+- [ ] 追加 `?includeFailure=1`，确认 43 项正常场景通过且只有 1 项预期故障演示失败，错误详情仍准确。
+- [ ] 核对精确域、主域与多级子域通配、相似恶意域、HTTPS-only、路径目录边界、Unicode 路径编码、查询忽略和目标端口场景。
+- [ ] 核对非法协议、IP、`localhost`、Unicode 主机、输入端口、查询、片段、DNS 标签、星号、路径和 percent-encoding 均返回明确失败。
+- [ ] 核对请求头 token、空白值、CR/LF、大小写重复、无请求头、无启用请求头、完整 Fetch 保守拒绝集、危险方法覆盖值，以及 `Authorization` 和普通自定义头成功路径。
+- [ ] 确认 8 项烟雾和 15 项存储回归全部通过，测试未读取、创建、覆盖或删除真实 `siteHeadersState`。
+- 主要回归风险：扩展 CSP 或模块路径阻止新增 ES Module；Chromium RE2 与 JavaScript RegExp 行为差异；权限 origin 顺序或通配语义偏差；URL 编码与路径大小写导致误匹配；受限请求头策略误拒绝 `Authorization` 或漏过浏览器保留头。
+- 结果与缺陷：Chromium 场景尚未执行；当前仅确认 34/34 纯模块与静态检查通过，无已知开发缺陷。
+
 ## 后续产品测试区域
 
 ### 待测试区域
 
-- [ ] 匹配与输入校验：精确/通配域名、标签边界、路径、HTTPS-only、非法模式、请求头名称和值、重复及受限请求头。
 - [ ] DNR 编译与冲突优先级：路径具体度、精确域名优先、更新时间决胜、同名覆盖和不同名称请求头合并。
 - [ ] 权限与规则生命周期：最小网站授权、拒绝授权、保存/编辑/删除/启停、存储失败、规则更新失败及浏览器重启恢复。
 - [ ] Chrome 与 Edge：在届时约定的稳定版中完成扩展加载、核心流程和兼容性验证。

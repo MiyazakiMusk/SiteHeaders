@@ -1,5 +1,6 @@
 import { assert, assertEqual, assertSetEqual, runTests } from "./test-harness.js";
 import { storageTests } from "./storage-tests.js";
+import { browserValidationTests, validationTests } from "./validation-tests.js";
 
 const expectedPermissions = [
   "activeTab",
@@ -78,7 +79,7 @@ const smokeTests = [
   },
 ];
 
-const tests = [...smokeTests, ...storageTests];
+const tests = [...smokeTests, ...storageTests, ...validationTests, ...browserValidationTests];
 
 if (new URLSearchParams(location.search).has("includeFailure")) {
   tests.push({
