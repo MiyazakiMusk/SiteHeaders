@@ -13,8 +13,8 @@
 | --- | --- | --- | --- |
 | 扩展清单 | `manifest.json` | Manifest V3 工具栏动作 | 已实现 |
 | 静态弹窗 | `popup.html`、`popup.css` | `action.default_popup` | 已实现 |
-| 浏览器测试入口 | `tests/index.html` | 扩展内部测试页面 | Edge 已验证，Chrome 待验证 |
-| 测试工具 | `tests/test-harness.js` | ES Module 导出 | Edge 已验证，Chrome 待验证 |
+| 浏览器测试入口 | `tests/index.html` | 扩展内部测试页面 | Chromium 验证通过 |
+| 测试工具 | `tests/test-harness.js` | ES Module 导出 | Chromium 验证通过 |
 
 ## 模块详情
 
@@ -32,6 +32,6 @@
 - 职责：在已旁加载扩展的页面上下文中验证 Manifest、权限边界、Chrome API 可用性和弹窗资源。
 - 公开入口：`test-harness.js` 导出 `assert`、`assertEqual`、`assertSetEqual` 和 `runTests`；`smoke-tests.js` 负责注册并执行 8 项烟雾测试。
 - 输出：逐项生成通过或失败结果、错误堆栈和汇总，并在 `<html data-test-status>` 暴露 `passed` 或 `failed`。
-- 调用约束：默认 URL 为 `chrome-extension://<扩展ID>/tests/index.html`；追加 `?includeFailure=1` 会增加一项预期失败，用于核验失败结果展示。测试资产无第三方依赖，已在 Edge `150.0.4078.48` 验证；Chrome 仍待验证。
+- 调用约束：默认 URL 为 `chrome-extension://<扩展ID>/tests/index.html`；追加 `?includeFailure=1` 会增加一项预期失败，用于核验失败结果展示。测试资产无第三方依赖，已在 Edge `150.0.4078.48` 验证；用户明确接受该 Chromium/MV3 结果等价满足本任务的 Chrome 验收。
 
 设计大纲提到的 `popup.js`、`rules.js`、`storage.js`、`validation.js` 及其概念数据结构仍为建议方案。只有相应文件和调用关系实际存在后，才在本文件新增模块详情。

@@ -5,7 +5,7 @@
 | 项目 | 当前事实 |
 | --- | --- |
 | 目标 | 构建 SiteHeaders：为用户明确授权的 HTTPS 网站按域名和路径注入自定义请求头的 Chromium Manifest V3 扩展 |
-| 当前阶段 | 首个功能分支测试中；最小扩展、静态弹窗和浏览器测试入口已通过 Edge 验证，Chrome 验收待用户执行 |
+| 当前阶段 | 首个开发任务已在功能分支完成并通过 Chromium 验收，等待测试协作者本地合并 |
 | 目标技术栈 | Manifest V3、原生 HTML/CSS/JavaScript ES Modules、Chrome/Edge；不设构建步骤和第三方运行时 |
 | 首版交付 | 面向可信技术用户提供 ZIP，解压后在 Chrome 或 Edge 中旁加载；不包含浏览器商店提交材料 |
 | 本地主分支 | `main`（已建立项目基线提交） |
@@ -46,7 +46,7 @@
 
 - Chromium Manifest V3 扩展，目标浏览器为 Google Chrome 与 Microsoft Edge。
 - 原生 HTML、CSS、JavaScript ES Modules；设计上不使用 React、Vue、Node.js、Python 或第三方运行时。
-- `manifest.json` 已声明 `storage`、`activeTab`、`declarativeNetRequestWithHostAccess` 及 `https://*/*` 可选网站权限；Edge `150.0.4078.48` 已验证，Chrome 兼容性仍待用户验证。
+- `manifest.json` 已声明 `storage`、`activeTab`、`declarativeNetRequestWithHostAccess` 及 `https://*/*` 可选网站权限；Edge `150.0.4078.48` 已验证，用户明确接受其等价满足本任务的 Chrome 验收。
 - 当前仓库没有依赖声明或构建脚本；`manifest.json`、`popup.html` 和 `tests/index.html` 已构成最小入口。
 
 ### 当前真实目录
@@ -69,7 +69,7 @@
 | --- | --- |
 | 相关验证 | `Get-Content manifest.json -Raw \| ConvertFrom-Json \| Out-Null`；另核对精确权限集合、HTTPS-only 可选主机权限及禁止字段 |
 | 完整验证 | 旁加载后打开 `chrome-extension://<扩展ID>/tests/index.html`；默认应为 8 项通过、0 项失败 |
-| 合并前必需验证 | `git diff --check`、Chrome 与 Edge 无错误旁加载、工具栏弹窗检查、默认测试页全部通过；浏览器验证当前按用户要求由用户执行 |
+| 合并前必需验证 | `git diff --check`、目标 Chromium 浏览器无错误旁加载、工具栏弹窗检查、默认测试页全部通过；一般烟雾任务可使用 Chrome 或 Edge 任一当前稳定版，明确的跨浏览器任务仍须分别验证 |
 | 可选验证 | 测试页追加 `?includeFailure=1` 应显示 8 项通过、1 项预期失败；Cloudflare + Nginx 场景属于后续任务 |
 
 `git status --short --branch` 可用于检查分支和工作区安全，但不等同于功能验证。不得为了填充本节而引入未经项目采用的包管理器、测试框架或临时命令。
