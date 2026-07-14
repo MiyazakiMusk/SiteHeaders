@@ -59,10 +59,22 @@ button {
   background: var(--surface);
 }
 
-.brand-title {
+.brand-lockup {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   min-height: 64px;
-  margin: 0;
   padding: 20px 22px 18px;
+}
+
+.brand-icon {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+}
+
+.brand-title {
+  margin: 0;
   font-size: 20px;
   font-weight: 730;
   line-height: 1.3;
@@ -239,11 +251,40 @@ button {
   line-height: 1.3;
 }
 
+.secondary-action,
+.primary-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.button-icon {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+}
+
 .secondary-action:hover:not(:disabled),
 .profile-edit:hover:not(:disabled),
 .secret-reveal:hover:not(:disabled) {
   border-color: var(--accent);
   color: var(--accent-strong);
+}
+
+.danger-text-action:hover:not(:disabled) {
+  border-color: #e3a29c;
+  background: var(--danger-soft);
 }
 
 .primary-action {
@@ -258,8 +299,7 @@ button {
 }
 
 .profile-edit {
-  min-height: 24px;
-  padding: 2px 4px;
+  min-height: 32px;
   border-color: transparent;
   color: var(--text-muted);
 }
@@ -488,6 +528,8 @@ button {
 }
 
 .secret-reveal {
+  width: 36px;
+  min-width: 36px;
   height: 36px;
   min-height: 36px;
 }
@@ -553,9 +595,17 @@ button {
   font-size: 12px;
 }
 
-.popup-shell[data-view="editor"] .brand-title {
+.popup-shell[data-view="editor"] .brand-lockup {
   min-height: 52px;
   padding: 14px 18px 12px;
+}
+
+.popup-shell[data-view="editor"] .brand-icon {
+  width: 26px;
+  height: 26px;
+}
+
+.popup-shell[data-view="editor"] .brand-title {
   font-size: 18px;
 }
 

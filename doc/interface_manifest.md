@@ -12,6 +12,7 @@
 | 模块 | 真实路径 | 公开入口 | 状态 |
 | --- | --- | --- | --- |
 | 扩展清单 | `manifest.json` | Manifest V3 工具栏动作 | 已实现 |
+| 品牌与扩展图标 | `icons/siteheaders.svg`、`icons/icon-*.png` | `icons`、`action.default_icon` | 开发验证通过，待 Chromium 视觉验收 |
 | 弹窗主入口 | `popup.html`、`popup.css`、`popup.js` | `action.default_popup` | Chromium 验收通过 |
 | 弹窗模型与渲染 | `popup-model.js`、`popup-view.js` | ES Module 导出 | Chromium 验收通过 |
 | 配置编辑会话 | `popup-editor.js` | ES Module 导出 | Chromium 自动化与真实新增通过，剩余场景待测 |
@@ -19,16 +20,16 @@
 | 输入与匹配校验 | `validation.js` | ES Module 导出 | Chromium 验收通过 |
 | DNR 动态规则编译 | `rules.js` | ES Module 导出 | Chromium 验收通过 |
 | 一致性事务 | `transaction.js` | ES Module 导出 | Chromium 验收通过 |
-| 浏览器测试入口 | `tests/index.html` | 扩展内部测试页面 | 当前 110 项待 Chromium 验收 |
+| 浏览器测试入口 | `tests/index.html` | 扩展内部测试页面 | 当前 112 项待 Chromium 验收 |
 | 测试工具 | `tests/test-harness.js` | ES Module 导出 | Chromium 验收通过 |
 
 ## 模块详情
 
 ### 扩展清单与工具栏入口
 
-- 真实路径：`manifest.json`、`popup.html`、`popup.css`、`popup.js`。
-- 职责：声明 SiteHeaders `0.1.0` 的 Manifest V3 工具栏弹窗；弹窗打开时并行读取当前标签页与按本地配置、网站权限和动态规则执行的恢复核对，再渲染主视图或同弹窗配置编辑视图。
-- 公开入口：`action.default_popup` 指向 `popup.html`；没有独立设置页、后台服务或内容脚本。
+- 真实路径：`manifest.json`、`icons/siteheaders.svg`、`icons/icon-16.png`、`icons/icon-32.png`、`icons/icon-48.png`、`icons/icon-128.png`、`popup.html`、`popup.css`、`popup.js`。
+- 职责：声明 SiteHeaders `0.1.0` 的 Manifest V3 扩展身份、工具栏图标与弹窗；弹窗打开时并行读取当前标签页与按本地配置、网站权限和动态规则执行的恢复核对，再渲染主视图或同弹窗配置编辑视图。
+- 公开入口：顶层 `icons` 与 `action.default_icon` 均映射 16、32、48、128 像素 PNG，`action.default_popup` 指向 `popup.html`；`icons/siteheaders.svg` 是可维护源稿但不由 Manifest 直接加载。没有独立设置页、后台服务或内容脚本。
 - 权限约束：固定权限仅为 `storage`、`activeTab` 和 `declarativeNetRequestWithHostAccess`；可选网站权限仅为 `https://*/*`，没有永久 `host_permissions`。
 - 调用约束：`popup.js` 通过一致性事务提交总开关、配置开关以及配置新增和编辑；配置保存同步准备下一状态并在表单提交事件栈内立即调用事务，使 `permissions.request()` 保留用户手势，提交期间阻止重复操作，完成后重新核对真实状态。配置删除和可选撤权确认尚未接入。
 
@@ -38,7 +39,7 @@
 - 职责：读取当前标签页，推导 HTTPS 配置建议、当前地址匹配数量、配置有效性与动态规则状态；将同一视图模型渲染到正式弹窗和隔离的视觉状态页。
 - 公开入口：`popup-model.js` 导出异步 `queryCurrentTab(tabsApi)`、`buildPopupViewModel(reconcileResult, currentTabResult)` 和 `createToggledState(state, target)`；`popup-view.js` 导出 `renderPopupMain(root, model, actions)` 和 `renderPopupEditor(root, model, session, actions)`。
 - 当前标签页结果：HTTPS 页面返回规范化 URL、hostname 和 `hostname/*` 建议；HTTP、浏览器内部页、缺少 URL、API 缺失或查询异常均不生成建议，并返回可直接展示的不可用状态。读取使用 `activeTab` 与 `chrome.tabs.query({ active: true, currentWindow: true })`，未增加 `tabs` 或常驻网站权限。
-- 视图约束：配置按存储顺序显示；匹配数基于有效状态内启用且匹配当前 HTTPS URL 的配置，总开关关闭时仍显示潜在匹配但规则状态明确为暂停。失败文案只展示安全错误码，不拼接原始异常或任何请求头数据。
+- 视图约束：配置按存储顺序显示；匹配数基于有效状态内启用且匹配当前 HTTPS URL 的配置，总开关关闭时仍显示潜在匹配但规则状态明确为暂停。失败文案只展示安全错误码，不拼接原始异常或任何请求头数据。加载态和正式标题区显示装饰性 SiteHeaders 品牌图标；新建和添加操作使用图标加文字，编辑、显示/隐藏和删除使用纯图标按钮并同时提供 `aria-label`、`title` 与不小于 32 像素的点击区域，内部 SVG 对辅助技术隐藏。
 - 开关约束：`createToggledState` 不修改输入，总开关只变更顶层 `enabled`，配置开关只变更目标配置的 `enabled` 且保留 `updatedAt`；未知配置返回 `profile_not_found`。共享渲染器使用原生 switch 语义、可见焦点、文本加图标状态和内部滚动布局；真实 action popup 固定 390 像素宽度，高度随内容增长并在 600 像素封顶，避免依赖首次 `100vh` 或为短内容强制留白。渲染根节点以 `data-view="main|editor"` 区分布局，编辑模式只压缩非敏感的视觉间距，不改变表单或存储契约。
 
 ### 配置编辑会话

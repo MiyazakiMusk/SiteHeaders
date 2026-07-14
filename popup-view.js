@@ -32,6 +32,11 @@ function svgIcon(name, className = "ui-icon") {
     failed: ["M9 9l6 6M15 9l-6 6", "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z"],
     paused: ["M9.5 8.5v7M14.5 8.5v7", "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z"],
     idle: ["M12 8v4.5", "M12 16h.01", "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z"],
+    plus: ["M12 5v14M5 12h14"],
+    edit: ["M13.5 6.5 17.5 10.5", "M5 19l3.8-.8L18.5 7.5a2.1 2.1 0 0 0-3-3L4.8 15.2 4 19Z"],
+    eye: ["M3.5 12s3.1-5 8.5-5 8.5 5 8.5 5-3.1 5-8.5 5-8.5-5-8.5-5Z", "M12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"],
+    "eye-off": ["M4 4l16 16", "M9.7 7.3A9.7 9.7 0 0 1 12 7c5.4 0 8.5 5 8.5 5a12 12 0 0 1-2.2 2.7", "M14.4 14.4A3.4 3.4 0 0 1 9.6 9.6", "M6.1 9.1A12.4 12.4 0 0 0 3.5 12s3.1 5 8.5 5c.8 0 1.5-.1 2.2-.3"],
+    trash: ["M5 7h14", "M9 7V4.5h6V7", "M7 7l.8 12h8.4L17 7", "M10 10.5v5M14 10.5v5"],
   };
 
   for (const pathData of paths[name] ?? paths.idle) {
@@ -64,7 +69,7 @@ function switchButton({ checked, disabled, label, focusKey, onToggle }) {
 }
 
 function textButton(text, className, options = {}) {
-  const button = element("button", className, text);
+  const button = element("button", className);
   button.type = options.type ?? "button";
   button.disabled = Boolean(options.disabled);
   if (options.label) {
@@ -82,13 +87,34 @@ function textButton(text, className, options = {}) {
   if (options.onClick) {
     button.addEventListener("click", options.onClick);
   }
+  if (options.icon) {
+    button.append(svgIcon(options.icon, "button-icon"), element("span", "button-label", text));
+  } else {
+    button.textContent = text;
+  }
   return button;
+}
+
+function iconButton(icon, className, options) {
+  const button = textButton("", `${className} icon-button`, options);
+  button.replaceChildren(svgIcon(icon, "button-icon"));
+  return button;
+}
+
+function brandLockup() {
+  const lockup = element("div", "brand-lockup");
+  const icon = element("img", "brand-icon");
+  icon.src = "/icons/icon-32.png";
+  icon.alt = "";
+  icon.width = 32;
+  icon.height = 32;
+  lockup.append(icon, element("h1", "brand-title", "SiteHeaders"));
+  return lockup;
 }
 
 function renderHeader(model, actions) {
   const header = element("header", "popup-header");
-  const title = element("h1", "brand-title", "SiteHeaders");
-  header.append(title);
+  header.append(brandLockup());
 
   const globalSection = element("div", "global-switch");
   const stateLabel = element(
@@ -142,6 +168,7 @@ function renderProfiles(model, actions) {
   headingActions.append(
     element("span", "profile-count", `${model.profiles.length} 个`),
     textButton("新建配置", "secondary-action", {
+      icon: "plus",
       disabled: model.busy || !model.canEdit,
       focusKey: "profile-create",
       onClick: () => actions.onCreate?.(),
@@ -186,9 +213,10 @@ function renderProfiles(model, actions) {
 
     const controls = element("div", "profile-controls");
     controls.append(
-      textButton("编辑", "profile-edit", {
+      iconButton("edit", "profile-edit", {
         disabled: model.busy || !model.canEdit,
         label: `编辑配置 ${profile.name}`,
+        title: `编辑配置 ${profile.name}`,
         focusKey: `profile-edit-${profile.id}`,
         onClick: () => actions.onEdit?.(profile.id),
       }),
@@ -330,12 +358,13 @@ function renderHeaderEditor(session, header, index, model, actions) {
   const valueControl = element("div", "secret-value-control");
   valueControl.append(
     valueField.field,
-    textButton(
-      session.revealedHeaderIds.includes(header.id) ? "隐藏" : "显示",
+    iconButton(
+      session.revealedHeaderIds.includes(header.id) ? "eye-off" : "eye",
       "secret-reveal",
       {
         disabled: model.busy,
         label: `${session.revealedHeaderIds.includes(header.id) ? "隐藏" : "显示"}请求头 ${index + 1} 的值`,
+        title: `${session.revealedHeaderIds.includes(header.id) ? "隐藏" : "显示"}请求头 ${index + 1} 的值`,
         pressed: session.revealedHeaderIds.includes(header.id),
         focusKey: `header:${header.id}:reveal`,
         onClick: () =>
@@ -364,9 +393,10 @@ function renderHeaderEditor(session, header, index, model, actions) {
           enabled,
         }),
     }),
-    textButton("删除", "danger-text-action", {
+    iconButton("trash", "danger-text-action", {
       disabled: model.busy || session.draft.headers.length === 1,
       label: `删除请求头 ${index + 1}`,
+      title: `删除请求头 ${index + 1}`,
       focusKey: `header:${header.id}:remove`,
       onClick: () =>
         actions.onEditorAction?.({ kind: "remove_header", headerId: header.id }),
@@ -464,6 +494,7 @@ function renderProfileEditor(model, session, actions) {
   headersHeading.append(
     element("h3", "headers-editor-title", "请求头"),
     textButton("添加请求头", "secondary-action", {
+      icon: "plus",
       disabled: model.busy,
       focusKey: "header-add",
       onClick: () => actions.onEditorAction?.({ kind: "add_header" }),

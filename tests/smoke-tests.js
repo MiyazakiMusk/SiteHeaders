@@ -1,4 +1,5 @@
 import { STORAGE_KEY } from "../storage.js";
+import { renderPopupEditor, renderPopupMain } from "../popup-view.js";
 import { assert, assertDeepEqual, assertEqual, assertSetEqual, runTests } from "./test-harness.js";
 import { popupEditorTests } from "./popup-editor-tests.js";
 import { popupModelTests } from "./popup-model-tests.js";
@@ -12,6 +13,13 @@ const expectedPermissions = [
   "declarativeNetRequestWithHostAccess",
   "storage",
 ];
+
+const expectedIcons = {
+  "16": "icons/icon-16.png",
+  "32": "icons/icon-32.png",
+  "48": "icons/icon-48.png",
+  "128": "icons/icon-128.png",
+};
 
 const manifest = chrome.runtime.getManifest();
 
@@ -58,10 +66,30 @@ const smokeTests = [
     },
   },
   {
-    name: "工具栏动作只配置弹窗入口",
+    name: "工具栏动作保留标题与弹窗入口",
     run() {
       assertEqual(manifest.action?.default_title, "SiteHeaders", "工具栏标题不正确");
       assertEqual(manifest.action?.default_popup, "popup.html", "弹窗入口不正确");
+    },
+  },
+  {
+    name: "Manifest 声明并提供精确尺寸图标",
+    async run() {
+      assertDeepEqual(manifest.icons, expectedIcons, "扩展图标映射不正确");
+      assertDeepEqual(manifest.action?.default_icon, expectedIcons, "工具栏图标映射不正确");
+
+      for (const [sizeText, path] of Object.entries(expectedIcons)) {
+        const expectedSize = Number(sizeText);
+        const response = await fetch(chrome.runtime.getURL(path));
+        assert(response.ok, `${path} 读取失败：${response.status}`);
+        const bitmap = await createImageBitmap(await response.blob());
+        try {
+          assertEqual(bitmap.width, expectedSize, `${path} 宽度不正确`);
+          assertEqual(bitmap.height, expectedSize, `${path} 高度不正确`);
+        } finally {
+          bitmap.close();
+        }
+      }
     },
   },
   {
@@ -109,6 +137,91 @@ const smokeTests = [
       ]) {
         const resource = await fetch(chrome.runtime.getURL(path));
         assert(resource.ok, `${path} 读取失败：${resource.status}`);
+      }
+    },
+  },
+  {
+    name: "弹窗图标按钮提供名称、提示与非颜色状态表达",
+    run() {
+      const root = document.createElement("main");
+      root.hidden = true;
+      document.body.append(root);
+
+      const model = {
+        busy: false,
+        globalEnabled: true,
+        canToggle: true,
+        canEdit: true,
+        site: { hostname: "example.com" },
+        currentSiteStatus: { tone: "passed", text: "匹配 1 个配置" },
+        profiles: [{
+          id: "profile-example",
+          name: "Example",
+          pattern: "example.com/*",
+          enabled: true,
+          effective: true,
+          statusText: "规则已生效",
+          issues: [],
+        }],
+        rulesStatus: {
+          tone: "passed",
+          title: "规则已生效",
+          description: "已按当前配置应用动态规则。",
+        },
+        operationNotice: null,
+      };
+
+      const assertIconButton = (button, label) => {
+        assert(button, `缺少图标按钮：${label}`);
+        assertEqual(button.getAttribute("aria-label"), label, `${label} 的无障碍名称不正确`);
+        assertEqual(button.title, label, `${label} 的工具提示不正确`);
+        assertEqual(button.textContent, "", `${label} 不应依赖隐藏文字充当图标`);
+        assertEqual(
+          button.querySelector("svg")?.getAttribute("aria-hidden"),
+          "true",
+          `${label} 的装饰图标应对辅助技术隐藏`,
+        );
+      };
+
+      try {
+        renderPopupMain(root, model);
+        assertEqual(root.querySelector(".brand-title")?.textContent, "SiteHeaders", "品牌文字不正确");
+        assertEqual(root.querySelector(".brand-icon")?.getAttribute("alt"), "", "品牌图标应为装饰性");
+        assert(root.querySelector(".secondary-action .button-icon"), "新建配置应包含加号图标");
+        assertIconButton(root.querySelector(".profile-edit"), "编辑配置 Example");
+        assertEqual(root.querySelector(".current-match-text")?.textContent, "匹配 1 个配置", "匹配状态缺少文字");
+        assertEqual(root.querySelector(".rules-status-title")?.textContent, "规则已生效", "规则状态缺少文字");
+
+        const editorSession = {
+          mode: "edit",
+          profileId: "profile-example",
+          draft: {
+            id: "profile-example",
+            name: "Example",
+            pattern: "example.com/*",
+            enabled: true,
+            updatedAt: 1,
+            headers: [{ id: "header-example", name: "Authorization", value: "secret", enabled: true }],
+          },
+          revealedHeaderIds: [],
+          fieldErrors: {},
+          warnings: [],
+          notice: null,
+        };
+        renderPopupEditor(root, model, editorSession);
+        assert(root.querySelector(".headers-editor-heading .button-icon"), "添加请求头应包含加号图标");
+        const revealButton = root.querySelector(".secret-reveal");
+        assertIconButton(revealButton, "显示请求头 1 的值");
+        assertEqual(revealButton.getAttribute("aria-pressed"), "false", "遮挡状态不正确");
+        assertIconButton(root.querySelector(".danger-text-action"), "删除请求头 1");
+        assertEqual(root.querySelector(".header-enabled-label")?.textContent, "已启用", "请求头状态缺少文字");
+
+        renderPopupEditor(root, model, { ...editorSession, revealedHeaderIds: ["header-example"] });
+        const hideButton = root.querySelector(".secret-reveal");
+        assertIconButton(hideButton, "隐藏请求头 1 的值");
+        assertEqual(hideButton.getAttribute("aria-pressed"), "true", "显示状态不正确");
+      } finally {
+        root.remove();
       }
     },
   },

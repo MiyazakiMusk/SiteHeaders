@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title description">
+  <title id="title">SiteHeaders</title>
+  <desc id="description">A browser page with header rows and an incoming injection arrow.</desc>
+  <rect x="8" y="8" width="112" height="112" rx="27" fill="#078667"/>
+  <g fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="27" y="27" width="74" height="74" rx="11"/>
+    <path d="M27 49h74M39 65h28M39 81h24"/>
+    <path d="M108 73H77m0 0 11-11M77 73l11 11"/>
+  </g>
+</svg>
