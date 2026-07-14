@@ -5,12 +5,12 @@
 | 项目 | 当前事实 |
 | --- | --- |
 | 目标 | 构建 SiteHeaders：为用户明确授权的 HTTPS 网站按域名和路径注入自定义请求头的 Chromium Manifest V3 扩展 |
-| 当前阶段 | 三态暗色模式已完成开发验证并交由 Chromium 测试；后续按需推进安全与跨浏览器验收或可信分发 ZIP |
+| 当前阶段 | SiteHeaders 0.1.0 最小可信分发 ZIP 已完成开发验证，交由 Chrome 与 Edge 从全新解压目录验收 |
 | 目标技术栈 | Manifest V3、原生 HTML/CSS/JavaScript ES Modules、Chrome/Edge；不设构建步骤和第三方运行时 |
 | 首版交付 | 面向可信技术用户提供 ZIP，解压后在 Chrome 或 Edge 中旁加载；不包含浏览器商店提交材料 |
 | 本地主分支 | `main`（已建立项目基线提交） |
 | 许可证 | MPL-2.0，见 `LICENSE` |
-| 核心开发命令 | 无安装与构建步骤；直接从仓库根目录旁加载扩展 |
+| 核心开发命令 | 无安装与构建步骤；直接从仓库根目录旁加载扩展；`.\tools\package-release.ps1` 生成可信分发 ZIP 与 SHA-256 |
 | 必需验证命令 | 静态解析 Manifest、`git diff --check`，以及由用户执行 Chrome/Edge 旁加载和扩展内部测试页 |
 
 产品范围的当前权威来源是 `SiteHeaders-project-outline.md`。其中的目标与明确约定是当前设计基线；带有“建议”“后续”“候选”等措辞的内容仍属规划，不代表已经实现。
@@ -64,15 +64,18 @@
 | `rules.js` | 从有效状态确定编译 DNR 动态请求头规则，并通过可注入 API 原子替换旧规则 |
 | `transaction.js` | 准备、提交和恢复权限、存储与 DNR 一致性事务，包含失败回滚与权限清理结果 |
 | `tests/` | 无第三方依赖的扩展内浏览器测试入口、弹窗模型与视觉状态、烟雾、存储、输入校验、规则和事务测试 |
+| `tools/package-release.ps1` | 按最小运行时白名单生成稳定的版本化 ZIP 与 SHA-256，并核对归档内容 |
+| `dist/` | 已生成且纳入版本控制的可信分发 ZIP 与校验文件；不作为扩展源码旁加载入口 |
 | `doc/` | AI 协作入口、进度、接口和测试文档 |
 | `LICENSE` | MPL-2.0 许可证文本 |
-| `.gitignore` | 系统、编辑器、环境、日志和扩展打包产物忽略规则 |
+| `.gitignore` | 系统、编辑器、环境、日志、私钥和 `.crx` 产物忽略规则 |
 
 ## 开发与验证命令
 
 | 类别 | 当前命令与要求 |
 | --- | --- |
 | 相关验证 | 对相关模块和测试文件执行 `node --check`；无依赖 Node runner 导入 `popupModelTests`、`popupEditorTests`、`storageTests`、`validationTests`、`rulesTests`、`transactionTests` 和 `themeTests`，当前应为 111 项通过；`Get-Content manifest.json -Raw \| ConvertFrom-Json \| Out-Null` 并核对权限边界 |
+| 可信分发验证 | 连续两次执行 `.\tools\package-release.ps1` 并比较 SHA-256；读取 ZIP 核对 17 项固定白名单、根级 Manifest、排除项和校验文件；发布包不包含 `tests/` |
 | 完整验证 | 旁加载后打开 `chrome-extension://<扩展ID>/tests/index.html`；默认应为 123 项通过、0 项失败；`tests/popup-states.html` 用于隔离 12 组主视图与配置编辑状态，并可不落盘预览三态主题 |
 | 合并前必需验证 | `git diff --check`、目标 Chromium 浏览器无错误旁加载、工具栏弹窗检查、默认测试页全部通过；一般烟雾任务可使用 Chrome 或 Edge 任一当前稳定版，明确的跨浏览器任务仍须分别验证 |
 | 可选验证 | 测试页追加 `?includeFailure=1` 应显示 123 项通过、1 项预期失败；Cloudflare + Nginx 场景属于后续任务 |

@@ -23,6 +23,7 @@
 | 一致性事务 | `transaction.js` | ES Module 导出 | Chromium 验收通过 |
 | 浏览器测试入口 | `tests/index.html` | 扩展内部测试页面 | 当前 123 项待 Chromium 验收 |
 | 测试工具 | `tests/test-harness.js` | ES Module 导出 | Chromium 验收通过 |
+| 可信分发打包 | `tools/package-release.ps1` | PowerShell 命令 | 0.1.0 产物开发验证通过，待双浏览器验收 |
 
 ## 模块详情
 
@@ -108,3 +109,12 @@
 - 公开入口：`test-harness.js` 导出断言与 `runTests`；`smoke-tests.js` 汇总 10 项烟雾、12 项弹窗模型、17 项配置编辑器、15 项存储、19 项纯校验、14 项规则、24 项事务、10 项主题偏好、1 项真实 Chromium DNR 正则支持及 1 项真实状态快照测试。
 - 输出：逐项生成通过或失败结果、错误堆栈和汇总，并在 `<html data-test-status>` 暴露 `passed` 或 `failed`。
 - 调用约束：默认 URL 为 `chrome-extension://<扩展ID>/tests/index.html`，当前执行 123 项；追加 `?includeFailure=1` 会增加一项预期失败。弹窗模型、编辑器、主题和事务测试使用替身；前后快照保护 `siteHeadersState`、`siteHeadersTheme`、动态规则及权限。当前分支浏览器汇总与暗色视觉尚未执行，交由测试协作者验收。
+
+### 可信分发打包
+
+- 真实路径：`tools/package-release.ps1`；生成产物位于 `dist/`。
+- 职责：从 Manifest 版本和固定运行时白名单直接生成可解压旁加载的最小 ZIP 与 SHA-256 文件，不创建临时工作目录。
+- 公开入口：在仓库根目录执行 `.\tools\package-release.ps1`，无参数；当前输出 `dist/SiteHeaders-0.1.0.zip` 和同名 `.zip.sha256`。
+- 内容约束：ZIP 根目录包含 `manifest.json`、弹窗入口、9 个生产 JavaScript 模块和 `LICENSE`，`icons/` 仅包含 Manifest 使用的 4 个 PNG；测试、文档、设计资产、SVG 源稿和开发产物不进入归档。
+- 确定性约束：文件按固定白名单排序，文本统一为无 BOM UTF-8 与 LF，条目时间固定为 UTC `1980-01-01`；脚本生成后重新读取 ZIP 并核对精确条目和根级 Manifest，再写出小写 SHA-256。
+- 失败约束：Manifest 缺失、不是 MV3、版本格式非法、任一白名单文件缺失、归档内容偏离白名单或根级 Manifest 缺失时立即失败，不保留虚假成功结果。
