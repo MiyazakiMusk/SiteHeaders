@@ -553,6 +553,7 @@ export function renderPopupMain(root, model, actions = {}) {
   }
 
   const focusKey = model.restoreFocusKey ?? document.activeElement?.dataset?.focusKey;
+  root.dataset.view = "main";
   root.setAttribute("aria-busy", String(Boolean(model.busy)));
   root.replaceChildren(
     renderHeader(model, actions),
@@ -576,6 +577,7 @@ export function renderPopupEditor(root, model, session, actions = {}) {
 
   const focusKey = model.restoreFocusKey ?? document.activeElement?.dataset?.focusKey;
   const editorModel = { ...model, lockMainControls: true };
+  root.dataset.view = "editor";
   root.setAttribute("aria-busy", String(Boolean(model.busy)));
   root.replaceChildren(
     renderHeader(editorModel, actions),
