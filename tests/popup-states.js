@@ -1,4 +1,5 @@
-import { renderPopupMain } from "../popup-view.js";
+import { reduceProfileEditorSession } from "../popup-editor.js";
+import { renderPopupEditor, renderPopupMain } from "../popup-view.js";
 
 const root = document.querySelector("#fixture-root");
 const select = document.querySelector("#fixture-select");
@@ -19,6 +20,7 @@ function baseModel(overrides = {}) {
   return {
     hasState: true,
     canToggle: true,
+    canEdit: true,
     globalEnabled: true,
     busy: false,
     operationNotice: null,
@@ -132,12 +134,156 @@ const fixtures = {
         description: "未能恢复动态规则（dnr_update_failed）。本地配置未被覆盖。",
       },
     }),
+  "editor-new": () => ({
+    model: baseModel({ profiles: [] }),
+    editor: editorSession({
+      mode: "create",
+      profileId: "profile-new",
+      draft: editableProfile("profile-new", "", "private.service.com/*", [
+        editableHeader("header-new", "", ""),
+      ]),
+    }),
+  }),
+  "editor-multiple": () => ({
+    model: baseModel(),
+    editor: editorSession({
+      draft: editableProfile("private", "Private Service", "private.service.com/*", [
+        editableHeader("authorization", "Authorization", "Bearer private-token"),
+        editableHeader("access", "X-Access-Key", "secondary-secret", false),
+      ]),
+      warnings: [
+        {
+          code: "overlapping_header_name",
+          profileId: "gateway",
+          profileName: "API Gateway",
+          headerName: "Authorization",
+        },
+      ],
+    }),
+  }),
+  "editor-invalid": () => ({
+    model: baseModel(),
+    editor: editorSession({
+      draft: editableProfile("private", "", "http://private.service.com/*", [
+        editableHeader("authorization", "Authorization", ""),
+      ]),
+      fieldErrors: {
+        "profile.name": "配置名称不能为空",
+        "profile.pattern": "匹配规则只允许 HTTPS",
+        "header:authorization:value": "请求头值不能为空且不得包含 CR 或 LF",
+      },
+      notice: { tone: "failed", message: "请修正配置内容（invalid_profile_name）。" },
+    }),
+  }),
+  "editor-permission": () => ({
+    model: baseModel(),
+    editor: editorSession({
+      notice: {
+        tone: "failed",
+        message: "配置保存失败（permission_denied），编辑内容已保留。",
+      },
+    }),
+  }),
+  "editor-long": () => ({
+    model: baseModel({
+      site: {
+        kind: "https",
+        hostname: "a-very-long-private-service-name.for-a-deep-internal-environment.example.com",
+        url: "https://a-very-long-private-service-name.for-a-deep-internal-environment.example.com/",
+        suggestedPattern:
+          "a-very-long-private-service-name.for-a-deep-internal-environment.example.com/*",
+        message: "正在检查匹配配置",
+      },
+    }),
+    editor: editorSession({
+      draft: editableProfile(
+        "long-profile",
+        "Very Long Private Service Configuration Name For Internal Operations",
+        "a-very-long-private-service-name.for-a-deep-internal-environment.example.com/deep/private/path/*",
+        [
+          editableHeader(
+            "long-header",
+            "X-A-Very-Long-Private-Service-Authorization-Header",
+            "a-very-long-sensitive-value-that-must-remain-contained-and-masked-by-default",
+          ),
+        ],
+      ),
+    }),
+  }),
 };
 
 let model;
+let editor;
+
+function editableHeader(id, name, value, enabled = true) {
+  return { id, name, value, enabled };
+}
+
+function editableProfile(id, name, pattern, headers) {
+  return { id, name, pattern, headers, enabled: true, updatedAt: 100 };
+}
+
+function editorSession(overrides = {}) {
+  return {
+    mode: "edit",
+    profileId: "private",
+    draft: editableProfile("private", "Private Service", "private.service.com/*", [
+      editableHeader("authorization", "Authorization", "Bearer private-token"),
+    ]),
+    revealedHeaderIds: [],
+    fieldErrors: {},
+    warnings: [],
+    notice: null,
+    ...overrides,
+  };
+}
 
 function render() {
+  if (editor) {
+    renderPopupEditor(root, model, editor, {
+      onCancel() {
+        editor = null;
+        render();
+      },
+      onEditorAction(action, shouldRender = true) {
+        const result = reduceProfileEditorSession(editor, action, {
+          idFactory: () => `fixture-header-${editor.draft.headers.length + 1}`,
+        });
+        if (result.ok) {
+          editor = result.session;
+        }
+        if (shouldRender) {
+          render();
+        }
+      },
+      onSave() {
+        editor = {
+          ...editor,
+          revealedHeaderIds: [],
+          notice: { tone: "working", message: "视觉夹具正在模拟保存。" },
+        };
+        render();
+      },
+      onValidate() {
+        return editor.warnings;
+      },
+    });
+    return;
+  }
+
   renderPopupMain(root, model, {
+    onCreate() {
+      const fixture = fixtures["editor-new"]();
+      model = fixture.model;
+      editor = fixture.editor;
+      render();
+    },
+    onEdit() {
+      const fixture = fixtures["editor-multiple"]();
+      model = fixture.model;
+      editor = fixture.editor;
+      render();
+    },
     onToggle(target) {
       if (target.kind === "global") {
         model = {
@@ -187,7 +333,14 @@ function render() {
 }
 
 function loadFixture(name) {
-  model = (fixtures[name] ?? fixtures.multiple)();
+  const fixture = (fixtures[name] ?? fixtures.multiple)();
+  if (fixture.model && fixture.editor) {
+    model = fixture.model;
+    editor = fixture.editor;
+  } else {
+    model = fixture;
+    editor = null;
+  }
   render();
 }
 

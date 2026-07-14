@@ -63,6 +63,28 @@ function switchButton({ checked, disabled, label, focusKey, onToggle }) {
   return button;
 }
 
+function textButton(text, className, options = {}) {
+  const button = element("button", className, text);
+  button.type = options.type ?? "button";
+  button.disabled = Boolean(options.disabled);
+  if (options.label) {
+    button.setAttribute("aria-label", options.label);
+  }
+  if (options.pressed !== undefined) {
+    button.setAttribute("aria-pressed", String(options.pressed));
+  }
+  if (options.focusKey) {
+    button.dataset.focusKey = options.focusKey;
+  }
+  if (options.title) {
+    button.title = options.title;
+  }
+  if (options.onClick) {
+    button.addEventListener("click", options.onClick);
+  }
+  return button;
+}
+
 function renderHeader(model, actions) {
   const header = element("header", "popup-header");
   const title = element("h1", "brand-title", "SiteHeaders");
@@ -78,7 +100,7 @@ function renderHeader(model, actions) {
     stateLabel,
     switchButton({
       checked: model.globalEnabled,
-      disabled: model.busy || !model.canToggle,
+      disabled: model.busy || model.lockMainControls || !model.canToggle,
       label: model.globalEnabled ? "停用 SiteHeaders" : "启用 SiteHeaders",
       focusKey: "global-toggle",
       onToggle: (enabled) => actions.onToggle?.({ kind: "global", enabled }),
@@ -116,7 +138,16 @@ function renderProfiles(model, actions) {
   const heading = element("div", "section-heading");
   const title = element("h2", "section-title", "配置");
   title.id = "profiles-title";
-  heading.append(title, element("span", "profile-count", `${model.profiles.length} 个`));
+  const headingActions = element("div", "section-heading-actions");
+  headingActions.append(
+    element("span", "profile-count", `${model.profiles.length} 个`),
+    textButton("新建配置", "secondary-action", {
+      disabled: model.busy || !model.canEdit,
+      focusKey: "profile-create",
+      onClick: () => actions.onCreate?.(),
+    }),
+  );
+  heading.append(title, headingActions);
   section.append(heading);
 
   if (model.profiles.length === 0) {
@@ -124,7 +155,7 @@ function renderProfiles(model, actions) {
     empty.append(
       svgIcon("document", "empty-icon"),
       element("p", "empty-title", "还没有网站配置"),
-      element("p", "empty-description", "后续可在此创建并管理 HTTPS 请求头规则。"),
+      element("p", "empty-description", "新建配置，为明确授权的 HTTPS 网站添加请求头。"),
     );
     section.append(empty);
     return section;
@@ -153,7 +184,14 @@ function renderProfiles(model, actions) {
     copy.append(name, pattern, status);
     item.append(copy);
 
-    item.append(
+    const controls = element("div", "profile-controls");
+    controls.append(
+      textButton("编辑", "profile-edit", {
+        disabled: model.busy || !model.canEdit,
+        label: `编辑配置 ${profile.name}`,
+        focusKey: `profile-edit-${profile.id}`,
+        onClick: () => actions.onEdit?.(profile.id),
+      }),
       switchButton({
         checked: profile.enabled,
         disabled: model.busy || !model.canToggle,
@@ -163,9 +201,319 @@ function renderProfiles(model, actions) {
           actions.onToggle?.({ kind: "profile", profileId: profile.id, enabled }),
       }),
     );
+    item.append(controls);
     list.append(item);
   }
   section.append(list);
+  return section;
+}
+
+function errorFor(session, fieldKey) {
+  return session.fieldErrors?.[fieldKey] ?? null;
+}
+
+function setDescription(input, ids) {
+  const description = ids.filter(Boolean).join(" ");
+  if (description) {
+    input.setAttribute("aria-describedby", description);
+  } else {
+    input.removeAttribute("aria-describedby");
+  }
+}
+
+function renderFieldError(message, id) {
+  if (!message) {
+    return null;
+  }
+  const error = element("p", "field-error", message);
+  error.id = id;
+  return error;
+}
+
+function renderTextField({
+  id,
+  label,
+  value,
+  type = "text",
+  disabled,
+  focusKey,
+  helper,
+  error,
+  autocomplete,
+  onInput,
+  onValidate,
+}) {
+  const field = element("div", "editor-field");
+  const labelNode = element("label", "editor-label", label);
+  labelNode.htmlFor = id;
+  const input = element("input", "editor-input");
+  input.id = id;
+  input.type = type;
+  input.value = value;
+  input.disabled = disabled;
+  input.dataset.focusKey = focusKey;
+  if (autocomplete) {
+    input.autocomplete = autocomplete;
+  }
+  const helperId = helper ? `${id}-helper` : null;
+  const errorId = error ? `${id}-error` : null;
+  setDescription(input, [helperId, errorId]);
+  input.setAttribute("aria-invalid", String(Boolean(error)));
+  input.addEventListener("input", () => {
+    onInput?.(input.value);
+    if (errorId) {
+      input.setAttribute("aria-invalid", "false");
+      field.querySelector(`#${CSS.escape(errorId)}`)?.remove();
+      setDescription(input, [helperId]);
+    }
+    input.closest("form")?.querySelector(".editor-notice")?.remove();
+  });
+  input.addEventListener("change", () => onValidate?.());
+  field.append(labelNode, input);
+  if (helper) {
+    const helperNode = element("p", "field-helper", helper);
+    helperNode.id = helperId;
+    field.append(helperNode);
+  }
+  const errorNode = renderFieldError(error, errorId);
+  if (errorNode) {
+    field.append(errorNode);
+  }
+  return { field, input };
+}
+
+function renderHeaderEditor(session, header, index, model, actions) {
+  const row = element("fieldset", "header-editor-row");
+  row.disabled = Boolean(model.busy);
+  const legend = element("legend", "header-editor-legend", `请求头 ${index + 1}`);
+  row.append(legend);
+
+  const nameKey = `header:${header.id}:name`;
+  const nameField = renderTextField({
+    id: `header-name-${index}`,
+    label: "名称",
+    value: header.name,
+    disabled: model.busy,
+    focusKey: nameKey,
+    error: errorFor(session, nameKey),
+    autocomplete: "off",
+    onInput: (value) =>
+      actions.onEditorAction?.({
+        kind: "set_header_field",
+        headerId: header.id,
+        field: "name",
+        value,
+      }, false),
+    onValidate: actions.onValidate,
+  });
+  row.append(nameField.field);
+
+  const valueKey = `header:${header.id}:value`;
+  const valueField = renderTextField({
+    id: `header-value-${index}`,
+    label: "值",
+    value: header.value,
+    type: session.revealedHeaderIds.includes(header.id) ? "text" : "password",
+    disabled: model.busy,
+    focusKey: valueKey,
+    error: errorFor(session, valueKey),
+    autocomplete: "off",
+    onInput: (value) =>
+      actions.onEditorAction?.({
+        kind: "set_header_field",
+        headerId: header.id,
+        field: "value",
+        value,
+      }, false),
+    onValidate: actions.onValidate,
+  });
+  const valueControl = element("div", "secret-value-control");
+  valueControl.append(
+    valueField.field,
+    textButton(
+      session.revealedHeaderIds.includes(header.id) ? "隐藏" : "显示",
+      "secret-reveal",
+      {
+        disabled: model.busy,
+        label: `${session.revealedHeaderIds.includes(header.id) ? "隐藏" : "显示"}请求头 ${index + 1} 的值`,
+        pressed: session.revealedHeaderIds.includes(header.id),
+        focusKey: `header:${header.id}:reveal`,
+        onClick: () =>
+          actions.onEditorAction?.({
+            kind: "set_header_revealed",
+            headerId: header.id,
+            revealed: !session.revealedHeaderIds.includes(header.id),
+          }),
+      },
+    ),
+  );
+  row.append(valueControl);
+
+  const controls = element("div", "header-editor-controls");
+  controls.append(
+    element("span", "header-enabled-label", header.enabled ? "已启用" : "已停用"),
+    switchButton({
+      checked: header.enabled,
+      disabled: model.busy,
+      label: `${header.enabled ? "停用" : "启用"}请求头 ${index + 1}`,
+      focusKey: `header:${header.id}:enabled`,
+      onToggle: (enabled) =>
+        actions.onEditorAction?.({
+          kind: "set_header_enabled",
+          headerId: header.id,
+          enabled,
+        }),
+    }),
+    textButton("删除", "danger-text-action", {
+      disabled: model.busy || session.draft.headers.length === 1,
+      label: `删除请求头 ${index + 1}`,
+      focusKey: `header:${header.id}:remove`,
+      onClick: () =>
+        actions.onEditorAction?.({ kind: "remove_header", headerId: header.id }),
+    }),
+  );
+  row.append(controls);
+  return row;
+}
+
+function updateEditorWarnings(region, warnings) {
+  region.replaceChildren();
+  region.hidden = !warnings?.length;
+  if (!warnings?.length) {
+    return;
+  }
+  region.append(element("p", "editor-warning-title", "可能存在同名覆盖"));
+  const list = element("ul", "editor-warning-list");
+  for (const warning of warnings) {
+    list.append(
+      element(
+        "li",
+        null,
+        `请求头 ${warning.headerName} 与配置 ${warning.profileName} 的匹配范围重叠，将按规则优先级决定。`,
+      ),
+    );
+  }
+  region.append(list);
+}
+
+function renderEditorWarnings(session) {
+  const region = element("div", "editor-warnings");
+  region.setAttribute("role", "status");
+  region.setAttribute("aria-live", "polite");
+  updateEditorWarnings(region, session.warnings);
+  return region;
+}
+
+function renderProfileEditor(model, session, actions) {
+  const section = element("section", "profile-editor-section");
+  section.setAttribute("aria-labelledby", "profile-editor-title");
+  const heading = element("div", "editor-heading");
+  const title = element(
+    "h2",
+    "section-title",
+    session.mode === "create" ? "新建配置" : "编辑配置",
+  );
+  title.id = "profile-editor-title";
+  heading.append(title, element("p", "editor-security-note", "请求头值以明文保存在本机，界面默认遮挡。"));
+  section.append(heading);
+
+  const form = element("form", "profile-editor-form");
+  form.noValidate = true;
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    actions.onSave?.();
+  });
+  let warningsRegion;
+  const validateWithoutRerender = () => {
+    const warnings = actions.onValidate?.() ?? [];
+    if (warningsRegion) {
+      updateEditorWarnings(warningsRegion, warnings);
+    }
+  };
+
+  const nameField = renderTextField({
+    id: "profile-name",
+    label: "配置名称",
+    value: session.draft.name,
+    disabled: model.busy,
+    focusKey: "profile.name",
+    error: errorFor(session, "profile.name"),
+    autocomplete: "off",
+    onInput: (value) =>
+      actions.onEditorAction?.({ kind: "set_profile_field", field: "name", value }, false),
+    onValidate: validateWithoutRerender,
+  });
+  form.append(nameField.field);
+
+  const patternField = renderTextField({
+    id: "profile-pattern",
+    label: "HTTPS 匹配规则",
+    value: session.draft.pattern,
+    disabled: model.busy,
+    focusKey: "profile.pattern",
+    helper: "示例：example.com/private/*；只匹配目标 HTTPS 请求。",
+    error: errorFor(session, "profile.pattern"),
+    autocomplete: "off",
+    onInput: (value) =>
+      actions.onEditorAction?.({ kind: "set_profile_field", field: "pattern", value }, false),
+    onValidate: validateWithoutRerender,
+  });
+  form.append(patternField.field);
+
+  const headersHeading = element("div", "headers-editor-heading");
+  headersHeading.append(
+    element("h3", "headers-editor-title", "请求头"),
+    textButton("添加请求头", "secondary-action", {
+      disabled: model.busy,
+      focusKey: "header-add",
+      onClick: () => actions.onEditorAction?.({ kind: "add_header" }),
+    }),
+  );
+  form.append(headersHeading);
+  for (const [index, header] of session.draft.headers.entries()) {
+    form.append(
+      renderHeaderEditor(session, header, index, model, {
+        ...actions,
+        onValidate: validateWithoutRerender,
+      }),
+    );
+  }
+
+  const headersError = renderFieldError(
+    errorFor(session, "profile.headers"),
+    "profile-headers-error",
+  );
+  if (headersError) {
+    form.append(headersError);
+  }
+  const formError = renderFieldError(errorFor(session, "profile.form"), "profile-form-error");
+  if (formError) {
+    form.append(formError);
+  }
+  warningsRegion = renderEditorWarnings(session);
+  form.append(warningsRegion);
+  if (session.notice) {
+    const notice = element("p", "editor-notice", session.notice.message);
+    notice.dataset.tone = session.notice.tone;
+    notice.setAttribute("role", session.notice.tone === "failed" ? "alert" : "status");
+    form.append(notice);
+  }
+
+  const formActions = element("div", "editor-actions");
+  formActions.append(
+    textButton("取消", "secondary-action editor-cancel", {
+      disabled: model.busy,
+      focusKey: "editor-cancel",
+      onClick: () => actions.onCancel?.(),
+    }),
+    textButton(model.busy ? "正在保存…" : "保存配置", "primary-action", {
+      type: "submit",
+      disabled: model.busy,
+      focusKey: "editor-save",
+    }),
+  );
+  form.append(formActions);
+  section.append(form);
   return section;
 }
 
@@ -205,12 +553,37 @@ export function renderPopupMain(root, model, actions = {}) {
   }
 
   const focusKey = model.restoreFocusKey ?? document.activeElement?.dataset?.focusKey;
+  root.dataset.view = "main";
   root.setAttribute("aria-busy", String(Boolean(model.busy)));
   root.replaceChildren(
     renderHeader(model, actions),
     renderCurrentSite(model),
     renderProfiles(model, actions),
     renderRulesStatus(model),
+  );
+
+  if (focusKey) {
+    root.querySelector(`[data-focus-key="${CSS.escape(focusKey)}"]`)?.focus();
+  }
+}
+
+export function renderPopupEditor(root, model, session, actions = {}) {
+  if (!(root instanceof HTMLElement)) {
+    throw new TypeError("弹窗根节点不可用");
+  }
+  if (!session?.draft) {
+    throw new TypeError("配置编辑会话不可用");
+  }
+
+  const focusKey = model.restoreFocusKey ?? document.activeElement?.dataset?.focusKey;
+  const editorModel = { ...model, lockMainControls: true };
+  root.dataset.view = "editor";
+  root.setAttribute("aria-busy", String(Boolean(model.busy)));
+  root.replaceChildren(
+    renderHeader(editorModel, actions),
+    renderCurrentSite(editorModel),
+    renderProfileEditor(editorModel, session, actions),
+    renderRulesStatus(editorModel),
   );
 
   if (focusKey) {

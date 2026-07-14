@@ -230,6 +230,7 @@ export function buildPopupViewModel(reconcileResult, currentTabResult) {
   return {
     hasState: Boolean(validState?.ok),
     canToggle: Boolean(validState?.ok && reconcileResult?.ok),
+    canEdit: Boolean(validState?.ok && reconcileResult?.ok),
     globalEnabled: Boolean(validState?.ok && safeState.enabled),
     site,
     matchingProfileCount,

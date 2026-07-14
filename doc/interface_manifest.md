@@ -14,11 +14,12 @@
 | 扩展清单 | `manifest.json` | Manifest V3 工具栏动作 | 已实现 |
 | 弹窗主入口 | `popup.html`、`popup.css`、`popup.js` | `action.default_popup` | Chromium 验收通过 |
 | 弹窗模型与渲染 | `popup-model.js`、`popup-view.js` | ES Module 导出 | Chromium 验收通过 |
+| 配置编辑会话 | `popup-editor.js` | ES Module 导出 | Chromium 自动化与真实新增通过，剩余场景待测 |
 | 本地配置存储 | `storage.js` | ES Module 导出 | Chromium 验收通过 |
 | 输入与匹配校验 | `validation.js` | ES Module 导出 | Chromium 验收通过 |
 | DNR 动态规则编译 | `rules.js` | ES Module 导出 | Chromium 验收通过 |
 | 一致性事务 | `transaction.js` | ES Module 导出 | Chromium 验收通过 |
-| 浏览器测试入口 | `tests/index.html` | 扩展内部测试页面 | 当前 93 项 Chromium 验收通过 |
+| 浏览器测试入口 | `tests/index.html` | 扩展内部测试页面 | 当前 110 项待 Chromium 验收 |
 | 测试工具 | `tests/test-harness.js` | ES Module 导出 | Chromium 验收通过 |
 
 ## 模块详情
@@ -26,19 +27,28 @@
 ### 扩展清单与工具栏入口
 
 - 真实路径：`manifest.json`、`popup.html`、`popup.css`、`popup.js`。
-- 职责：声明 SiteHeaders `0.1.0` 的 Manifest V3 工具栏弹窗；弹窗打开时并行读取当前标签页与按本地配置、网站权限和动态规则执行的恢复核对，再渲染真实主视图。
+- 职责：声明 SiteHeaders `0.1.0` 的 Manifest V3 工具栏弹窗；弹窗打开时并行读取当前标签页与按本地配置、网站权限和动态规则执行的恢复核对，再渲染主视图或同弹窗配置编辑视图。
 - 公开入口：`action.default_popup` 指向 `popup.html`；没有独立设置页、后台服务或内容脚本。
 - 权限约束：固定权限仅为 `storage`、`activeTab` 和 `declarativeNetRequestWithHostAccess`；可选网站权限仅为 `https://*/*`，没有永久 `host_permissions`。
-- 调用约束：`popup.js` 通过一致性事务提交总开关和配置开关，提交期间阻止重复操作，完成后重新核对真实状态；缺少网站权限时不在本任务内发起授权，而是提示交由后续编辑流程处理。界面不展示请求头名称和值；新建、编辑、删除及请求头级开关尚未实现。
+- 调用约束：`popup.js` 通过一致性事务提交总开关、配置开关以及配置新增和编辑；配置保存同步准备下一状态并在表单提交事件栈内立即调用事务，使 `permissions.request()` 保留用户手势，提交期间阻止重复操作，完成后重新核对真实状态。配置删除和可选撤权确认尚未接入。
 
 ### 弹窗主视图模型与共享渲染
 
 - 真实路径：`popup-model.js`、`popup-view.js`。
 - 职责：读取当前标签页，推导 HTTPS 配置建议、当前地址匹配数量、配置有效性与动态规则状态；将同一视图模型渲染到正式弹窗和隔离的视觉状态页。
-- 公开入口：`popup-model.js` 导出异步 `queryCurrentTab(tabsApi)`、`buildPopupViewModel(reconcileResult, currentTabResult)` 和 `createToggledState(state, target)`；`popup-view.js` 导出 `renderPopupMain(root, model, actions)`。
+- 公开入口：`popup-model.js` 导出异步 `queryCurrentTab(tabsApi)`、`buildPopupViewModel(reconcileResult, currentTabResult)` 和 `createToggledState(state, target)`；`popup-view.js` 导出 `renderPopupMain(root, model, actions)` 和 `renderPopupEditor(root, model, session, actions)`。
 - 当前标签页结果：HTTPS 页面返回规范化 URL、hostname 和 `hostname/*` 建议；HTTP、浏览器内部页、缺少 URL、API 缺失或查询异常均不生成建议，并返回可直接展示的不可用状态。读取使用 `activeTab` 与 `chrome.tabs.query({ active: true, currentWindow: true })`，未增加 `tabs` 或常驻网站权限。
 - 视图约束：配置按存储顺序显示；匹配数基于有效状态内启用且匹配当前 HTTPS URL 的配置，总开关关闭时仍显示潜在匹配但规则状态明确为暂停。失败文案只展示安全错误码，不拼接原始异常或任何请求头数据。
-- 开关约束：`createToggledState` 不修改输入，总开关只变更顶层 `enabled`，配置开关只变更目标配置的 `enabled` 且保留 `updatedAt`；未知配置返回 `profile_not_found`。共享渲染器使用原生 switch 语义、可见焦点、文本加图标状态和内部滚动布局。
+- 开关约束：`createToggledState` 不修改输入，总开关只变更顶层 `enabled`，配置开关只变更目标配置的 `enabled` 且保留 `updatedAt`；未知配置返回 `profile_not_found`。共享渲染器使用原生 switch 语义、可见焦点、文本加图标状态和内部滚动布局；真实 action popup 固定 390 像素宽度，高度随内容增长并在 600 像素封顶，避免依赖首次 `100vh` 或为短内容强制留白。渲染根节点以 `data-view="main|editor"` 区分布局，编辑模式只压缩非敏感的视觉间距，不改变表单或存储契约。
+
+### 配置编辑会话
+
+- 真实路径：`popup-editor.js`。
+- 职责：建立不修改持久化状态的新增或编辑草稿，处理多请求头字段、启停与临时显示状态，把业务校验错误映射为可聚焦字段，并生成可交给一致性事务的下一状态。
+- 公开入口：导出 `createProfileEditorSession(state, options)`、`reduceProfileEditorSession(session, action, options)`、`validateProfileEditorSession(state, session)` 和 `applyProfileEditorSession(state, session, options)`；`idFactory` 与 `now` 可注入以便确定测试，产品默认使用 `crypto.randomUUID()` 与 `Date.now()`。
+- 草稿约束：新配置和首条请求头默认启用，HTTPS 当前网站建议仅作为未保存的初值；编辑保留既有配置和请求头 ID，新增请求头生成新 ID，最后一条请求头不可删除，全部请求头允许停用。显示状态、字段错误、警告和操作提示均不进入 v1 存储结构。
+- 校验与冲突：复用 `validateProfileInput()` 规范化配置；同配置重复头名阻止保存。跨配置只在启用配置的规范域名集合和目录路径相交、且同名请求头双方启用时产生 `overlapping_header_name` 非阻塞警告，不读取或展示请求头值。
+- 应用结果：成功返回 `{ ok: true, state, profile, warnings }`，按存储顺序追加或原位替换配置并刷新 `updatedAt`；失败沿用结构或业务错误，可补充 `fieldKey`、`fieldErrors` 和 `warnings`。取消、权限拒绝或事务失败不调用本模块写入任何状态。
 
 ### 受版本保护的本地配置存储
 
@@ -83,8 +93,8 @@
 
 ### 浏览器原生测试入口
 
-- 真实路径：`tests/index.html`、`tests/test-harness.js`、`tests/smoke-tests.js`、`tests/popup-model-tests.js`、`tests/storage-tests.js`、`tests/validation-tests.js`、`tests/rules-tests.js`、`tests/transaction-tests.js`；视觉状态入口为 `tests/popup-states.html` 与 `tests/popup-states.js`。
-- 职责：在已旁加载扩展的页面上下文中验证 Manifest、权限边界、弹窗资源与模型、存储、输入、规则与一致性事务契约，并核对测试前后真实状态不变；视觉状态入口复用生产渲染器展示空、多配置、暂停、长文本、不可访问、无匹配和失败状态。
-- 公开入口：`test-harness.js` 导出断言与 `runTests`；`smoke-tests.js` 汇总 8 项烟雾、12 项弹窗模型、15 项存储、19 项纯校验、14 项规则、24 项事务及 1 项真实 Chromium DNR 正则支持测试，其中最后一项烟雾测试只读比较存储、动态规则与网站权限的前后快照。
+- 真实路径：`tests/index.html`、`tests/test-harness.js`、`tests/smoke-tests.js`、`tests/popup-model-tests.js`、`tests/popup-editor-tests.js`、`tests/storage-tests.js`、`tests/validation-tests.js`、`tests/rules-tests.js`、`tests/transaction-tests.js`；视觉状态入口为 `tests/popup-states.html` 与 `tests/popup-states.js`。
+- 职责：在已旁加载扩展的页面上下文中验证 Manifest、权限边界、弹窗资源与主视图/编辑模型、存储、输入、规则与一致性事务契约，并核对测试前后真实状态不变；视觉状态入口复用生产渲染器展示既有主视图及新建、编辑、错误、权限拒绝和长文本编辑状态。
+- 公开入口：`test-harness.js` 导出断言与 `runTests`；`smoke-tests.js` 汇总 8 项烟雾、12 项弹窗模型、17 项配置编辑器、15 项存储、19 项纯校验、14 项规则、24 项事务及 1 项真实 Chromium DNR 正则支持测试，其中最后一项烟雾测试只读比较存储、动态规则与网站权限的前后快照。
 - 输出：逐项生成通过或失败结果、错误堆栈和汇总，并在 `<html data-test-status>` 暴露 `passed` 或 `failed`。
-- 调用约束：默认 URL 为 `chrome-extension://<扩展ID>/tests/index.html`，当前执行 93 项；追加 `?includeFailure=1` 会增加一项预期失败。弹窗模型和事务测试使用替身，不修改真实存储、规则或权限；视觉状态页也不连接真实 Chrome API。用户已在当前功能分支完成 Chromium 汇总、弹窗交互与视觉验收。
+- 调用约束：默认 URL 为 `chrome-extension://<扩展ID>/tests/index.html`，当前执行 110 项；追加 `?includeFailure=1` 会增加一项预期失败。弹窗模型、编辑器和事务测试使用替身，不修改真实存储、规则或权限；视觉状态页也不连接真实 Chrome API。用户已完成 110 项 Chromium 汇总、预期失败展示、真实新增配置注入和自适应高度最终目测。

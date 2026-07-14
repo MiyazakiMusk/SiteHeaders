@@ -1,5 +1,6 @@
 import { STORAGE_KEY } from "../storage.js";
 import { assert, assertDeepEqual, assertEqual, assertSetEqual, runTests } from "./test-harness.js";
+import { popupEditorTests } from "./popup-editor-tests.js";
 import { popupModelTests } from "./popup-model-tests.js";
 import { rulesTests } from "./rules-tests.js";
 import { storageTests } from "./storage-tests.js";
@@ -100,7 +101,12 @@ const smokeTests = [
       assertEqual(popup.querySelector('link[rel="stylesheet"]')?.getAttribute("href"), "popup.css", "弹窗样式入口不正确");
       assertEqual(popup.querySelector('script[type="module"]')?.getAttribute("src"), "popup.js", "弹窗恢复入口不正确");
 
-      for (const path of ["popup-model.js", "popup-view.js", "tests/popup-states.html"]) {
+      for (const path of [
+        "popup-editor.js",
+        "popup-model.js",
+        "popup-view.js",
+        "tests/popup-states.html",
+      ]) {
         const resource = await fetch(chrome.runtime.getURL(path));
         assert(resource.ok, `${path} 读取失败：${resource.status}`);
       }
@@ -128,6 +134,7 @@ const environmentStateTest = {
 const tests = [
   ...smokeTests,
   ...popupModelTests,
+  ...popupEditorTests,
   ...storageTests,
   ...validationTests,
   ...rulesTests,
