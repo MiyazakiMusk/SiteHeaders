@@ -1,5 +1,11 @@
 import { buildPopupViewModel, createToggledState, queryCurrentTab } from "./popup-model.js";
-import { renderPopupMain } from "./popup-view.js";
+import {
+  applyProfileEditorSession,
+  createProfileEditorSession,
+  reduceProfileEditorSession,
+  validateProfileEditorSession,
+} from "./popup-editor.js";
+import { renderPopupEditor, renderPopupMain } from "./popup-view.js";
 import {
   commitStateChange,
   prepareStateChange,
@@ -13,6 +19,7 @@ let currentTabResult;
 let busy = false;
 let operationNotice = null;
 let pendingFocusKey = null;
+let editorSession = null;
 
 function unexpectedFailure(code = "unexpected_error") {
   return {
@@ -35,19 +42,217 @@ async function safeReconcile() {
 function render() {
   const model = buildPopupViewModel(reconcileResult, currentTabResult);
   const restoreFocusKey = busy ? null : pendingFocusKey;
-  renderPopupMain(
-    root,
-    {
-      ...model,
-      busy,
-      operationNotice,
-      restoreFocusKey,
-    },
-    { onToggle: handleToggle },
-  );
+  const viewModel = {
+    ...model,
+    busy,
+    operationNotice,
+    restoreFocusKey,
+  };
+  if (editorSession) {
+    renderPopupEditor(root, viewModel, editorSession, {
+      onCancel: handleEditorCancel,
+      onEditorAction: handleEditorAction,
+      onSave: handleEditorSave,
+      onValidate: handleEditorValidate,
+    });
+  } else {
+    renderPopupMain(root, viewModel, {
+      onCreate: handleEditorCreate,
+      onEdit: handleEditorEdit,
+      onToggle: handleToggle,
+    });
+  }
   if (restoreFocusKey) {
     pendingFocusKey = null;
   }
+}
+
+function startEditor(result, focusKey) {
+  if (!result.ok) {
+    operationNotice = {
+      tone: "failed",
+      message: `无法打开配置编辑器（${result.error.code}）。`,
+    };
+    render();
+    return;
+  }
+  editorSession = result.session;
+  operationNotice = null;
+  pendingFocusKey = focusKey;
+  render();
+}
+
+function handleEditorCreate() {
+  if (busy || !reconcileResult?.ok || !reconcileResult.state) {
+    return;
+  }
+  startEditor(
+    createProfileEditorSession(reconcileResult.state, {
+      suggestedPattern: currentTabResult?.site?.suggestedPattern,
+    }),
+    "profile.name",
+  );
+}
+
+function handleEditorEdit(profileId) {
+  if (busy || !reconcileResult?.ok || !reconcileResult.state) {
+    return;
+  }
+  startEditor(
+    createProfileEditorSession(reconcileResult.state, { profileId }),
+    "profile.name",
+  );
+}
+
+function editorWarnings(session = editorSession) {
+  const analysis = validateProfileEditorSession(reconcileResult?.state, session);
+  return analysis.ok ? analysis.warnings : [];
+}
+
+function handleEditorAction(action, shouldRender = true) {
+  if (busy || !editorSession) {
+    return;
+  }
+  const result = reduceProfileEditorSession(editorSession, action);
+  if (!result.ok) {
+    editorSession = {
+      ...editorSession,
+      notice: {
+        tone: "failed",
+        message: `无法更新编辑内容（${result.error.code}）。`,
+      },
+    };
+    if (shouldRender) {
+      render();
+    }
+    return;
+  }
+
+  editorSession = result.session;
+  if (shouldRender) {
+    editorSession = { ...editorSession, warnings: editorWarnings(editorSession) };
+    pendingFocusKey = result.focusKey ?? pendingFocusKey;
+    render();
+  }
+}
+
+function handleEditorValidate() {
+  if (busy || !editorSession) {
+    return [];
+  }
+  const warnings = editorWarnings();
+  editorSession = { ...editorSession, warnings };
+  return warnings;
+}
+
+function handleEditorCancel() {
+  if (busy || !editorSession) {
+    return;
+  }
+  const focusKey =
+    editorSession.mode === "edit"
+      ? `profile-edit-${editorSession.profileId}`
+      : "profile-create";
+  editorSession = null;
+  operationNotice = null;
+  pendingFocusKey = focusKey;
+  render();
+}
+
+function editorFailure(code, message) {
+  editorSession = {
+    ...editorSession,
+    revealedHeaderIds: [],
+    notice: { tone: "failed", message: `${message}（${code}）。` },
+  };
+  pendingFocusKey = "editor-save";
+  render();
+}
+
+function handleEditorSave() {
+  if (busy || !editorSession || !reconcileResult?.state) {
+    return;
+  }
+
+  const applied = applyProfileEditorSession(reconcileResult.state, editorSession);
+  if (!applied.ok) {
+    editorSession = {
+      ...editorSession,
+      revealedHeaderIds: [],
+      fieldErrors: applied.fieldErrors ?? { "profile.form": applied.error.message },
+      warnings: applied.warnings ?? [],
+      notice: {
+        tone: "failed",
+        message: `请修正配置内容（${applied.error.code}）。`,
+      },
+    };
+    pendingFocusKey = applied.fieldKey ?? "editor-save";
+    render();
+    return;
+  }
+
+  const plan = prepareStateChange(
+    reconcileResult.state,
+    applied.state,
+    reconcileResult.grantedOrigins,
+  );
+  if (!plan.ok) {
+    editorFailure(plan.error.code, "无法准备配置保存");
+    return;
+  }
+
+  let commitPromise;
+  try {
+    // Keep this call inside the submit event stack so permissions.request() retains user activation.
+    commitPromise = commitStateChange(plan, { removeUnusedPermissions: false });
+  } catch {
+    commitPromise = Promise.resolve(unexpectedFailure());
+  }
+
+  busy = true;
+  editorSession = {
+    ...editorSession,
+    revealedHeaderIds: [],
+    fieldErrors: {},
+    warnings: applied.warnings,
+    notice: { tone: "working", message: "正在申请权限并更新配置与动态规则…" },
+  };
+  pendingFocusKey = "editor-save";
+  render();
+  void finishEditorSave(commitPromise, applied.profile.id);
+}
+
+async function finishEditorSave(commitPromise, profileId) {
+  let result;
+  try {
+    result = await commitPromise;
+  } catch {
+    result = unexpectedFailure();
+  }
+  reconcileResult = await safeReconcile();
+  busy = false;
+
+  if (result.ok) {
+    editorSession = null;
+    operationNotice = {
+      tone: "passed",
+      message: "配置、网站权限与动态规则已更新。",
+    };
+    pendingFocusKey = `profile-edit-${profileId}`;
+    render();
+    return;
+  }
+
+  editorSession = {
+    ...editorSession,
+    revealedHeaderIds: [],
+    notice: {
+      tone: "failed",
+      message: `配置保存失败（${result.error.code}），编辑内容已保留。`,
+    },
+  };
+  pendingFocusKey = "editor-save";
+  render();
 }
 
 async function handleToggle(target) {

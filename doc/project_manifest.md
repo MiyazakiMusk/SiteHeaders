@@ -5,7 +5,7 @@
 | 项目 | 当前事实 |
 | --- | --- |
 | 目标 | 构建 SiteHeaders：为用户明确授权的 HTTPS 网站按域名和路径注入自定义请求头的 Chromium Manifest V3 扩展 |
-| 当前阶段 | 弹窗主视图与当前网站状态已通过 Chromium 验收；下一开发任务为配置编辑与敏感值交互 |
+| 当前阶段 | 配置编辑与敏感值交互已在功能分支完成开发验证，等待 Chromium 测试协作者验收 |
 | 目标技术栈 | Manifest V3、原生 HTML/CSS/JavaScript ES Modules、Chrome/Edge；不设构建步骤和第三方运行时 |
 | 首版交付 | 面向可信技术用户提供 ZIP，解压后在 Chrome 或 Edge 中旁加载；不包含浏览器商店提交材料 |
 | 本地主分支 | `main`（已建立项目基线提交） |
@@ -47,7 +47,7 @@
 - Chromium Manifest V3 扩展，目标浏览器为 Google Chrome 与 Microsoft Edge。
 - 原生 HTML、CSS、JavaScript ES Modules；设计上不使用 React、Vue、Node.js、Python 或第三方运行时。
 - `manifest.json` 已声明 `storage`、`activeTab`、`declarativeNetRequestWithHostAccess` 及 `https://*/*` 可选网站权限；Edge `150.0.4078.48` 已验证，用户明确接受其等价满足本任务的 Chrome 验收。
-- 当前仓库没有依赖声明或构建脚本；`manifest.json`、`popup.html`、`popup.js`、`popup-model.js`、`popup-view.js`、`storage.js`、`validation.js`、`rules.js`、`transaction.js` 和 `tests/index.html` 已构成扩展入口、状态与规则核心、主视图和测试入口。
+- 当前仓库没有依赖声明或构建脚本；`manifest.json`、`popup.html`、`popup.js`、`popup-model.js`、`popup-editor.js`、`popup-view.js`、`storage.js`、`validation.js`、`rules.js`、`transaction.js` 和 `tests/index.html` 已构成扩展入口、状态与规则核心、主视图、配置编辑器和测试入口。
 
 ### 当前真实目录
 
@@ -55,8 +55,8 @@
 | --- | --- |
 | `SiteHeaders-project-outline.md` | 首版产品目标、边界、架构与验收设想的设计基线 |
 | `SiteHeaders-assets/siteheaders-popup-concept.png` | 弹窗布局与视觉方向概念图 |
-| `manifest.json`、`popup.html`、`popup.css`、`popup.js` | 可旁加载清单，以及读取当前标签页、协调恢复与真实开关事务的弹窗入口 |
-| `popup-model.js`、`popup-view.js` | 当前网站、匹配与规则状态视图模型，以及正式弹窗和视觉状态页共用的 DOM 渲染器 |
+| `manifest.json`、`popup.html`、`popup.css`、`popup.js` | 可旁加载清单，以及读取当前标签页、协调恢复、开关与配置保存事务的弹窗入口 |
+| `popup-model.js`、`popup-editor.js`、`popup-view.js` | 主视图模型、可测试的配置编辑会话，以及正式弹窗和视觉状态页共用的 DOM 渲染器 |
 | `storage.js` | v1 本地配置契约、严格结构校验及 `chrome.storage.local` 读写接口 |
 | `validation.js` | 限定 HTTPS 匹配、请求头语义、DNR 正则支持和最小 origin 权限推导 |
 | `rules.js` | 从有效状态确定编译 DNR 动态请求头规则，并通过可注入 API 原子替换旧规则 |
@@ -72,10 +72,10 @@
 
 | 类别 | 当前命令与要求 |
 | --- | --- |
-| 相关验证 | 对相关模块和测试文件执行 `node --check`；无依赖 Node runner 导入 `popupModelTests`、`storageTests`、`validationTests`、`rulesTests` 和 `transactionTests`，当前应为 84 项通过；`Get-Content manifest.json -Raw \| ConvertFrom-Json \| Out-Null` 并核对权限边界 |
-| 完整验证 | 旁加载后打开 `chrome-extension://<扩展ID>/tests/index.html`；默认应为 93 项通过、0 项失败；`tests/popup-states.html` 用于隔离视觉状态检查 |
+| 相关验证 | 对相关模块和测试文件执行 `node --check`；无依赖 Node runner 导入 `popupModelTests`、`popupEditorTests`、`storageTests`、`validationTests`、`rulesTests` 和 `transactionTests`，当前应为 101 项通过；`Get-Content manifest.json -Raw \| ConvertFrom-Json \| Out-Null` 并核对权限边界 |
+| 完整验证 | 旁加载后打开 `chrome-extension://<扩展ID>/tests/index.html`；默认应为 110 项通过、0 项失败；`tests/popup-states.html` 用于隔离主视图和配置编辑视觉状态检查 |
 | 合并前必需验证 | `git diff --check`、目标 Chromium 浏览器无错误旁加载、工具栏弹窗检查、默认测试页全部通过；一般烟雾任务可使用 Chrome 或 Edge 任一当前稳定版，明确的跨浏览器任务仍须分别验证 |
-| 可选验证 | 测试页追加 `?includeFailure=1` 应显示 93 项通过、1 项预期失败；Cloudflare + Nginx 场景属于后续任务 |
+| 可选验证 | 测试页追加 `?includeFailure=1` 应显示 110 项通过、1 项预期失败；Cloudflare + Nginx 场景属于后续任务 |
 
 `git status --short --branch` 可用于检查分支和工作区安全，但不等同于功能验证。不得为了填充本节而引入未经项目采用的包管理器、测试框架或临时命令。
 
