@@ -39,7 +39,7 @@
 - 公开入口：`popup-model.js` 导出异步 `queryCurrentTab(tabsApi)`、`buildPopupViewModel(reconcileResult, currentTabResult)` 和 `createToggledState(state, target)`；`popup-view.js` 导出 `renderPopupMain(root, model, actions)` 和 `renderPopupEditor(root, model, session, actions)`。
 - 当前标签页结果：HTTPS 页面返回规范化 URL、hostname 和 `hostname/*` 建议；HTTP、浏览器内部页、缺少 URL、API 缺失或查询异常均不生成建议，并返回可直接展示的不可用状态。读取使用 `activeTab` 与 `chrome.tabs.query({ active: true, currentWindow: true })`，未增加 `tabs` 或常驻网站权限。
 - 视图约束：配置按存储顺序显示；匹配数基于有效状态内启用且匹配当前 HTTPS URL 的配置，总开关关闭时仍显示潜在匹配但规则状态明确为暂停。失败文案只展示安全错误码，不拼接原始异常或任何请求头数据。
-- 开关约束：`createToggledState` 不修改输入，总开关只变更顶层 `enabled`，配置开关只变更目标配置的 `enabled` 且保留 `updatedAt`；未知配置返回 `profile_not_found`。共享渲染器使用原生 switch 语义、可见焦点、文本加图标状态和内部滚动布局；真实 action popup 显式请求 390×600 像素，渲染根节点以 `data-view="main|editor"` 区分布局，编辑模式只压缩非敏感的视觉间距，不改变表单或存储契约。
+- 开关约束：`createToggledState` 不修改输入，总开关只变更顶层 `enabled`，配置开关只变更目标配置的 `enabled` 且保留 `updatedAt`；未知配置返回 `profile_not_found`。共享渲染器使用原生 switch 语义、可见焦点、文本加图标状态和内部滚动布局；真实 action popup 固定 390 像素宽度，高度随内容增长并在 600 像素封顶，避免依赖首次 `100vh` 或为短内容强制留白。渲染根节点以 `data-view="main|editor"` 区分布局，编辑模式只压缩非敏感的视觉间距，不改变表单或存储契约。
 
 ### 配置编辑会话
 
