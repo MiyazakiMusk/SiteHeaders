@@ -7,23 +7,33 @@
     <link rel="stylesheet" href="../popup.css">
     <script type="module" src="popup-states.js"></script>
   </head>
-  <body class="fixture-page">
+  <body class="fixture-page theme-pending">
     <div class="fixture-toolbar">
-      <label for="fixture-select">视觉状态</label>
-      <select id="fixture-select">
-        <option value="multiple">多配置</option>
-        <option value="empty">空状态</option>
-        <option value="paused">扩展暂停</option>
-        <option value="long">长文本与滚动</option>
-        <option value="unavailable">不可访问标签页</option>
-        <option value="no-match">无匹配配置</option>
-        <option value="failed">规则恢复失败</option>
-        <option value="editor-new">新建配置</option>
-        <option value="editor-multiple">编辑多请求头</option>
-        <option value="editor-invalid">编辑校验错误</option>
-        <option value="editor-permission">权限拒绝保留草稿</option>
-        <option value="editor-long">编辑器长文本</option>
-      </select>
+      <div class="fixture-control">
+        <label for="fixture-select">视觉状态</label>
+        <select id="fixture-select">
+          <option value="multiple">多配置</option>
+          <option value="empty">空状态</option>
+          <option value="paused">扩展暂停</option>
+          <option value="long">长文本与滚动</option>
+          <option value="unavailable">不可访问标签页</option>
+          <option value="no-match">无匹配配置</option>
+          <option value="failed">规则恢复失败</option>
+          <option value="editor-new">新建配置</option>
+          <option value="editor-multiple">编辑多请求头</option>
+          <option value="editor-invalid">编辑校验错误</option>
+          <option value="editor-permission">权限拒绝保留草稿</option>
+          <option value="editor-long">编辑器长文本</option>
+        </select>
+      </div>
+      <div class="fixture-control">
+        <label for="fixture-theme">主题预览</label>
+        <select id="fixture-theme">
+          <option value="system">跟随系统</option>
+          <option value="light">浅色</option>
+          <option value="dark">暗色</option>
+        </select>
+      </div>
     </div>
     <div class="fixture-frame">
       <main id="fixture-root" class="popup-shell"></main>

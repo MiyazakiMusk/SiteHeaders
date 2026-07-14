@@ -1,8 +1,17 @@
 import { reduceProfileEditorSession } from "../popup-editor.js";
 import { renderPopupEditor, renderPopupMain } from "../popup-view.js";
+import {
+  DEFAULT_THEME_PREFERENCE,
+  applyThemePreference,
+  initializeTheme,
+} from "../theme.js";
 
 const root = document.querySelector("#fixture-root");
 const select = document.querySelector("#fixture-select");
+const themeSelect = document.querySelector("#fixture-theme");
+const initializedTheme = await initializeTheme();
+let fixtureTheme = initializedTheme.preference ?? DEFAULT_THEME_PREFERENCE;
+themeSelect.value = fixtureTheme;
 
 function profile(id, name, pattern, options = {}) {
   return {
@@ -24,6 +33,7 @@ function baseModel(overrides = {}) {
     globalEnabled: true,
     busy: false,
     operationNotice: null,
+    themePreference: fixtureTheme,
     site: {
       kind: "https",
       hostname: "private.service.com",
@@ -264,6 +274,9 @@ function render() {
         };
         render();
       },
+      onThemeChange(preference) {
+        setFixtureTheme(preference);
+      },
       onValidate() {
         return editor.warnings;
       },
@@ -283,6 +296,9 @@ function render() {
       model = fixture.model;
       editor = fixture.editor;
       render();
+    },
+    onThemeChange(preference) {
+      setFixtureTheme(preference);
     },
     onToggle(target) {
       if (target.kind === "global") {
@@ -332,6 +348,17 @@ function render() {
   });
 }
 
+function setFixtureTheme(preference) {
+  const result = applyThemePreference(preference);
+  if (!result.ok) {
+    return;
+  }
+  fixtureTheme = preference;
+  themeSelect.value = preference;
+  model = { ...model, themePreference: preference };
+  render();
+}
+
 function loadFixture(name) {
   const fixture = (fixtures[name] ?? fixtures.multiple)();
   if (fixture.model && fixture.editor) {
@@ -345,4 +372,5 @@ function loadFixture(name) {
 }
 
 select.addEventListener("change", () => loadFixture(select.value));
+themeSelect.addEventListener("change", () => setFixtureTheme(themeSelect.value));
 loadFixture(select.value);

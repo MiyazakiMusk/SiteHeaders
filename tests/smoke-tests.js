@@ -1,4 +1,5 @@
 import { STORAGE_KEY } from "../storage.js";
+import { THEME_STORAGE_KEY, initializeTheme } from "../theme.js";
 import { renderPopupEditor, renderPopupMain } from "../popup-view.js";
 import { assert, assertDeepEqual, assertEqual, assertSetEqual, runTests } from "./test-harness.js";
 import { popupEditorTests } from "./popup-editor-tests.js";
@@ -6,7 +7,10 @@ import { popupModelTests } from "./popup-model-tests.js";
 import { rulesTests } from "./rules-tests.js";
 import { storageTests } from "./storage-tests.js";
 import { transactionTests } from "./transaction-tests.js";
+import { themeTests } from "./theme-tests.js";
 import { browserValidationTests, validationTests } from "./validation-tests.js";
+
+await initializeTheme();
 
 const expectedPermissions = [
   "activeTab",
@@ -25,7 +29,7 @@ const manifest = chrome.runtime.getManifest();
 
 async function captureExtensionState() {
   const [storage, dynamicRules, permissions] = await Promise.all([
-    chrome.storage.local.get(STORAGE_KEY),
+    chrome.storage.local.get([STORAGE_KEY, THEME_STORAGE_KEY]),
     chrome.declarativeNetRequest.getDynamicRules(),
     chrome.permissions.getAll(),
   ]);
@@ -126,6 +130,7 @@ const smokeTests = [
       assertEqual(popup.querySelector("h2")?.textContent, "正在核对状态", "弹窗初始状态不正确");
       assertEqual(popup.querySelector("main")?.id, "popup-root", "弹窗渲染根节点不正确");
       assertEqual(popup.querySelector("main")?.getAttribute("aria-busy"), "true", "弹窗初始忙碌状态不正确");
+      assert(popup.body.classList.contains("theme-pending"), "弹窗应在主题初始化前隐藏正文");
       assertEqual(popup.querySelector('link[rel="stylesheet"]')?.getAttribute("href"), "popup.css", "弹窗样式入口不正确");
       assertEqual(popup.querySelector('script[type="module"]')?.getAttribute("src"), "popup.js", "弹窗恢复入口不正确");
 
@@ -133,7 +138,9 @@ const smokeTests = [
         "popup-editor.js",
         "popup-model.js",
         "popup-view.js",
+        "theme.js",
         "tests/popup-states.html",
+        "tests/theme-tests.js",
       ]) {
         const resource = await fetch(chrome.runtime.getURL(path));
         assert(resource.ok, `${path} 读取失败：${resource.status}`);
@@ -225,6 +232,84 @@ const smokeTests = [
       }
     },
   },
+  {
+    name: "主视图与编辑器提供三态主题选择器",
+    run() {
+      const root = document.createElement("main");
+      root.hidden = true;
+      document.body.append(root);
+      const selectedThemes = [];
+      const model = {
+        busy: false,
+        globalEnabled: true,
+        canToggle: true,
+        canEdit: true,
+        themePreference: "system",
+        site: { hostname: "example.com" },
+        currentSiteStatus: { tone: "passed", text: "匹配 1 个配置" },
+        profiles: [],
+        rulesStatus: {
+          tone: "passed",
+          title: "规则已生效",
+          description: "已按当前配置应用动态规则。",
+        },
+        operationNotice: null,
+      };
+      const editorSession = {
+        mode: "create",
+        profileId: "profile-new",
+        draft: {
+          id: "profile-new",
+          name: "",
+          pattern: "example.com/*",
+          enabled: true,
+          updatedAt: 1,
+          headers: [{ id: "header-new", name: "", value: "", enabled: true }],
+        },
+        revealedHeaderIds: [],
+        fieldErrors: {},
+        warnings: [],
+        notice: null,
+      };
+      const actions = {
+        onThemeChange(preference) {
+          selectedThemes.push(preference);
+        },
+      };
+
+      const assertThemePicker = (expectedPreference) => {
+        const picker = root.querySelector(".theme-select");
+        assert(picker, "缺少主题选择器");
+        assertEqual(picker.getAttribute("aria-label"), "外观主题", "主题选择器名称不正确");
+        assertEqual(picker.value, expectedPreference, "主题选择值不正确");
+        assertDeepEqual(
+          [...picker.options].map((option) => [option.value, option.textContent]),
+          [
+            ["system", "跟随系统"],
+            ["light", "浅色"],
+            ["dark", "暗色"],
+          ],
+          "主题选项不正确",
+        );
+        return picker;
+      };
+
+      try {
+        renderPopupMain(root, model, actions);
+        const mainPicker = assertThemePicker("system");
+        mainPicker.value = "dark";
+        mainPicker.dispatchEvent(new Event("change"));
+
+        renderPopupEditor(root, { ...model, themePreference: "dark" }, editorSession, actions);
+        const editorPicker = assertThemePicker("dark");
+        editorPicker.value = "light";
+        editorPicker.dispatchEvent(new Event("change"));
+        assertDeepEqual(selectedThemes, ["dark", "light"], "主题切换回调不正确");
+      } finally {
+        root.remove();
+      }
+    },
+  },
 ];
 
 const environmentStateTest = {
@@ -238,7 +323,11 @@ const environmentStateTest = {
     }
 
     const finalExtensionState = await captureExtensionState();
-    assertDeepEqual(finalExtensionState.storage, initialExtensionState.storage, "测试不应修改 siteHeadersState");
+    assertDeepEqual(
+      finalExtensionState.storage,
+      initialExtensionState.storage,
+      "测试不应修改 siteHeadersState 或主题偏好",
+    );
     assertDeepEqual(finalExtensionState.dynamicRules, initialExtensionState.dynamicRules, "测试不应修改真实动态规则");
     assertDeepEqual(finalExtensionState.permissions, initialExtensionState.permissions, "测试不应修改真实网站权限");
   },
@@ -252,6 +341,7 @@ const tests = [
   ...validationTests,
   ...rulesTests,
   ...transactionTests,
+  ...themeTests,
   ...browserValidationTests,
   environmentStateTest,
 ];

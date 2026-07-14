@@ -1,23 +1,109 @@
 :root {
   color-scheme: light;
-  --accent: #078667;
-  --accent-strong: #05745a;
+  --accent-fill: #078667;
+  --accent-fill-hover: #05745a;
+  --accent-text: #05745a;
   --accent-soft: #e7f6f1;
+  --on-accent: #ffffff;
   --border: #d8dee3;
   --border-strong: #c6ced5;
   --surface: #ffffff;
   --surface-muted: #f5f7f8;
   --text: #15191d;
   --text-muted: #66717b;
-  --warning: #a56408;
+  --warning-text: #a56408;
+  --warning-strong: #754707;
+  --warning-border: #e4bf76;
   --warning-soft: #fff5dc;
-  --danger: #b42318;
+  --danger-text: #b42318;
+  --danger-border: #e3a29c;
   --danger-soft: #feeceb;
+  --switch-off: #d8dde1;
+  --switch-thumb: #ffffff;
+  --icon: #3c464e;
+  --icon-muted: #7a858e;
+  --focus-ring: #0b8f6f;
+  --page-background: #f5f7f8;
+  --fixture-background: #edf1f3;
+  --fixture-text: #35414a;
+  --switch-shadow: rgb(18 31 38 / 24%);
+  --fixture-shadow: rgb(35 48 56 / 14%);
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --accent-fill: #078667;
+  --accent-fill-hover: #05745a;
+  --accent-text: #62dcb8;
+  --accent-soft: #153c31;
+  --on-accent: #ffffff;
+  --border: #354047;
+  --border-strong: #53616a;
+  --surface: #14191c;
+  --surface-muted: #1d2428;
+  --text: #f2f5f6;
+  --text-muted: #aab5bc;
+  --warning-text: #f1bd63;
+  --warning-strong: #f1bd63;
+  --warning-border: #8a642d;
+  --warning-soft: #392a15;
+  --danger-text: #ff9288;
+  --danger-border: #9a4e49;
+  --danger-soft: #3b2020;
+  --switch-off: #5b6870;
+  --switch-thumb: #ffffff;
+  --icon: #c3cdd2;
+  --icon-muted: #9aa7ae;
+  --focus-ring: #62dcb8;
+  --page-background: #101518;
+  --fixture-background: #101518;
+  --fixture-text: #cbd4d9;
+  --switch-shadow: rgb(0 0 0 / 46%);
+  --fixture-shadow: rgb(0 0 0 / 45%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]),
+  :root[data-theme="system"] {
+    color-scheme: dark;
+    --accent-fill: #078667;
+    --accent-fill-hover: #05745a;
+    --accent-text: #62dcb8;
+    --accent-soft: #153c31;
+    --on-accent: #ffffff;
+    --border: #354047;
+    --border-strong: #53616a;
+    --surface: #14191c;
+    --surface-muted: #1d2428;
+    --text: #f2f5f6;
+    --text-muted: #aab5bc;
+    --warning-text: #f1bd63;
+    --warning-strong: #f1bd63;
+    --warning-border: #8a642d;
+    --warning-soft: #392a15;
+    --danger-text: #ff9288;
+    --danger-border: #9a4e49;
+    --danger-soft: #3b2020;
+    --switch-off: #5b6870;
+    --switch-thumb: #ffffff;
+    --icon: #c3cdd2;
+    --icon-muted: #9aa7ae;
+    --focus-ring: #62dcb8;
+    --page-background: #101518;
+    --fixture-background: #101518;
+    --fixture-text: #cbd4d9;
+    --switch-shadow: rgb(0 0 0 / 46%);
+    --fixture-shadow: rgb(0 0 0 / 45%);
+  }
 }
 
 * {
   box-sizing: border-box;
+}
+
+.theme-pending {
+  visibility: hidden;
 }
 
 html,
@@ -62,9 +148,17 @@ button {
 .brand-lockup {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 10px;
   min-height: 64px;
   padding: 20px 22px 18px;
+}
+
+.brand-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
 }
 
 .brand-icon {
@@ -79,6 +173,33 @@ button {
   font-weight: 730;
   line-height: 1.3;
   letter-spacing: -0.025em;
+}
+
+.theme-control {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.theme-select {
+  min-width: 88px;
+  height: 30px;
+  padding: 4px 24px 4px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.theme-select:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
 }
 
 .global-switch {
@@ -103,7 +224,7 @@ button {
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: #d8dde1;
+  background: var(--switch-off);
   color: transparent;
   cursor: pointer;
   transition: background-color 140ms ease;
@@ -111,7 +232,7 @@ button {
 }
 
 .switch-control[aria-checked="true"] {
-  background: var(--accent);
+  background: var(--accent-fill);
 }
 
 .switch-control:disabled {
@@ -126,8 +247,8 @@ button {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #ffffff;
-  box-shadow: 0 1px 3px rgb(18 31 38 / 24%);
+  background: var(--switch-thumb);
+  box-shadow: 0 1px 3px var(--switch-shadow);
   transition: transform 140ms ease;
 }
 
@@ -148,7 +269,7 @@ button {
 .section-icon {
   width: 28px;
   height: 28px;
-  color: #3c464e;
+  color: var(--icon);
 }
 
 .current-site-copy,
@@ -189,7 +310,7 @@ button {
 }
 
 .current-match[data-tone="passed"] {
-  color: var(--accent-strong);
+  color: var(--accent-text);
 }
 
 .match-icon {
@@ -278,24 +399,24 @@ button {
 .secondary-action:hover:not(:disabled),
 .profile-edit:hover:not(:disabled),
 .secret-reveal:hover:not(:disabled) {
-  border-color: var(--accent);
-  color: var(--accent-strong);
+  border-color: var(--accent-fill);
+  color: var(--accent-text);
 }
 
 .danger-text-action:hover:not(:disabled) {
-  border-color: #e3a29c;
+  border-color: var(--danger-border);
   background: var(--danger-soft);
 }
 
 .primary-action {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: #ffffff;
+  border-color: var(--accent-fill);
+  background: var(--accent-fill);
+  color: var(--on-accent);
 }
 
 .primary-action:hover:not(:disabled) {
-  border-color: var(--accent-strong);
-  background: var(--accent-strong);
+  border-color: var(--accent-fill-hover);
+  background: var(--accent-fill-hover);
 }
 
 .profile-edit {
@@ -306,7 +427,7 @@ button {
 
 .danger-text-action {
   border-color: transparent;
-  color: var(--danger);
+  color: var(--danger-text);
 }
 
 .secondary-action:disabled,
@@ -346,13 +467,13 @@ button {
 }
 
 .profile-row[data-effective="true"] .profile-marker {
-  background: var(--accent);
+  background: var(--accent-fill);
 }
 
 .profile-icon {
   width: 22px;
   height: 22px;
-  color: #3d474f;
+  color: var(--icon);
 }
 
 .profile-name {
@@ -377,7 +498,7 @@ button {
 }
 
 .profile-status[data-tone="warning"] {
-  color: var(--warning);
+  color: var(--warning-text);
 }
 
 .empty-state {
@@ -390,7 +511,7 @@ button {
 .empty-icon {
   width: 28px;
   height: 28px;
-  color: #7a858e;
+  color: var(--icon-muted);
 }
 
 .empty-title {
@@ -458,11 +579,11 @@ button {
 }
 
 .editor-input:focus {
-  border-color: var(--accent);
+  border-color: var(--accent-fill);
 }
 
 .editor-input[aria-invalid="true"] {
-  border-color: var(--danger);
+  border-color: var(--danger-text);
 }
 
 .editor-input:disabled {
@@ -483,7 +604,7 @@ button {
 }
 
 .field-error {
-  color: var(--danger);
+  color: var(--danger-text);
 }
 
 .headers-editor-heading {
@@ -550,10 +671,10 @@ button {
 .editor-notice {
   margin: 0;
   padding: 10px 11px;
-  border: 1px solid #e4bf76;
+  border: 1px solid var(--warning-border);
   border-radius: 7px;
   background: var(--warning-soft);
-  color: #754707;
+  color: var(--warning-strong);
   font-size: 11px;
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -576,9 +697,9 @@ button {
 }
 
 .editor-notice[data-tone="failed"] {
-  border-color: #e3a29c;
+  border-color: var(--danger-border);
   background: var(--danger-soft);
-  color: var(--danger);
+  color: var(--danger-text);
 }
 
 .editor-actions {
@@ -659,16 +780,16 @@ button {
 }
 
 .rules-status[data-tone="passed"] {
-  color: var(--accent-strong);
+  color: var(--accent-text);
 }
 
 .rules-status[data-tone="warning"] {
-  color: var(--warning);
+  color: var(--warning-text);
   background: var(--warning-soft);
 }
 
 .rules-status[data-tone="failed"] {
-  color: var(--danger);
+  color: var(--danger-text);
   background: var(--danger-soft);
 }
 
@@ -702,15 +823,15 @@ button {
 }
 
 .operation-notice[data-tone="passed"] {
-  color: var(--accent-strong);
+  color: var(--accent-text);
 }
 
 .operation-notice[data-tone="warning"] {
-  color: var(--warning);
+  color: var(--warning-text);
 }
 
 .operation-notice[data-tone="failed"] {
-  color: var(--danger);
+  color: var(--danger-text);
 }
 
 .loading-status {
@@ -725,7 +846,7 @@ button {
   height: 10px;
   margin-top: 7px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--accent-fill);
   box-shadow: 0 0 0 5px var(--accent-soft);
 }
 
@@ -743,7 +864,7 @@ button {
 }
 
 :focus-visible {
-  outline: 3px solid #0b8f6f;
+  outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
 }
 
@@ -759,7 +880,7 @@ button {
 .test-page {
   min-width: 320px;
   padding: 32px;
-  background: #f5f7f8;
+  background: var(--page-background);
 }
 
 .test-shell {
@@ -783,11 +904,11 @@ button {
 }
 
 .test-summary[data-status="passed"] {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .test-summary[data-status="failed"] {
-  color: var(--danger);
+  color: var(--danger-text);
 }
 
 .test-results {
@@ -806,17 +927,17 @@ button {
 }
 
 .test-result[data-status="passed"] {
-  border-left-color: var(--accent);
+  border-left-color: var(--accent-fill);
 }
 
 .test-result[data-status="failed"] {
-  border-left-color: var(--danger);
+  border-left-color: var(--danger-text);
 }
 
 .test-error {
   margin: 8px 0 0;
   overflow-wrap: anywhere;
-  color: var(--danger);
+  color: var(--danger-text);
   font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
   white-space: pre-wrap;
 }
@@ -825,17 +946,24 @@ button {
   min-width: 460px;
   min-height: 100vh;
   padding: 28px;
-  background: #edf1f3;
+  background: var(--fixture-background);
 }
 
 .fixture-toolbar {
   display: flex;
-  align-items: center;
+  align-items: end;
   justify-content: space-between;
+  gap: 12px;
   width: 390px;
   margin: 0 auto 14px;
-  color: #35414a;
+  color: var(--fixture-text);
   font-size: 12px;
+}
+
+.fixture-control {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
 }
 
 .fixture-toolbar label {
@@ -859,7 +987,7 @@ button {
   border: 1px solid var(--border-strong);
   border-radius: 10px;
   background: var(--surface);
-  box-shadow: 0 14px 40px rgb(35 48 56 / 14%);
+  box-shadow: 0 14px 40px var(--fixture-shadow);
 }
 
 .fixture-frame .popup-shell {

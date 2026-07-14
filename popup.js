@@ -11,6 +11,12 @@ import {
   prepareStateChange,
   reconcileStoredState,
 } from "./transaction.js";
+import {
+  DEFAULT_THEME_PREFERENCE,
+  applyThemePreference,
+  initializeTheme,
+  saveThemePreference,
+} from "./theme.js";
 
 const root = document.querySelector("#popup-root");
 
@@ -20,6 +26,7 @@ let busy = false;
 let operationNotice = null;
 let pendingFocusKey = null;
 let editorSession = null;
+let themePreference = DEFAULT_THEME_PREFERENCE;
 
 function unexpectedFailure(code = "unexpected_error") {
   return {
@@ -47,24 +54,77 @@ function render() {
     busy,
     operationNotice,
     restoreFocusKey,
+    themePreference,
   };
   if (editorSession) {
     renderPopupEditor(root, viewModel, editorSession, {
       onCancel: handleEditorCancel,
       onEditorAction: handleEditorAction,
       onSave: handleEditorSave,
+      onThemeChange: handleThemeChange,
       onValidate: handleEditorValidate,
     });
   } else {
     renderPopupMain(root, viewModel, {
       onCreate: handleEditorCreate,
       onEdit: handleEditorEdit,
+      onThemeChange: handleThemeChange,
       onToggle: handleToggle,
     });
   }
   if (restoreFocusKey) {
     pendingFocusKey = null;
   }
+}
+
+async function handleThemeChange(nextPreference) {
+  if (busy || nextPreference === themePreference) {
+    return;
+  }
+
+  const previousPreference = themePreference;
+  const applied = applyThemePreference(nextPreference);
+  if (!applied.ok) {
+    operationNotice = {
+      tone: "failed",
+      message: `无法应用主题偏好（${applied.error.code}）。`,
+    };
+    pendingFocusKey = "theme-select";
+    render();
+    return;
+  }
+
+  themePreference = nextPreference;
+  busy = true;
+  pendingFocusKey = "theme-select";
+  operationNotice = {
+    tone: "working",
+    message: "正在保存主题偏好…",
+  };
+  render();
+
+  let result;
+  try {
+    result = await saveThemePreference(nextPreference);
+  } catch {
+    result = unexpectedFailure("theme_storage_write_failed");
+  }
+
+  busy = false;
+  if (result.ok) {
+    operationNotice = {
+      tone: "passed",
+      message: "主题偏好已保存。",
+    };
+  } else {
+    themePreference = previousPreference;
+    applyThemePreference(previousPreference);
+    operationNotice = {
+      tone: "failed",
+      message: `主题偏好保存失败（${result.error.code}），已恢复原主题。`,
+    };
+  }
+  render();
 }
 
 function startEditor(result, focusKey) {
@@ -318,6 +378,15 @@ async function handleToggle(target) {
 }
 
 async function initialize() {
+  const themeResult = await initializeTheme();
+  themePreference = themeResult.preference ?? DEFAULT_THEME_PREFERENCE;
+  if (!themeResult.ok) {
+    operationNotice = {
+      tone: "warning",
+      message: `无法读取主题偏好（${themeResult.error.code}），已临时跟随系统。`,
+    };
+  }
+
   [currentTabResult, reconcileResult] = await Promise.all([
     queryCurrentTab(),
     safeReconcile(),

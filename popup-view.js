@@ -101,20 +101,45 @@ function iconButton(icon, className, options) {
   return button;
 }
 
-function brandLockup() {
+function themePicker(model, actions) {
+  const label = element("label", "theme-control");
+  const labelText = element("span", "theme-label", "主题");
+  const select = element("select", "theme-select");
+  select.setAttribute("aria-label", "外观主题");
+  select.dataset.focusKey = "theme-select";
+  select.disabled = Boolean(model.busy);
+
+  for (const [value, text] of [
+    ["system", "跟随系统"],
+    ["light", "浅色"],
+    ["dark", "暗色"],
+  ]) {
+    const option = element("option", "", text);
+    option.value = value;
+    select.append(option);
+  }
+  select.value = model.themePreference ?? "system";
+  select.addEventListener("change", () => actions.onThemeChange?.(select.value));
+  label.append(labelText, select);
+  return label;
+}
+
+function brandLockup(model, actions) {
   const lockup = element("div", "brand-lockup");
+  const identity = element("div", "brand-identity");
   const icon = element("img", "brand-icon");
   icon.src = "/icons/icon-32.png";
   icon.alt = "";
   icon.width = 32;
   icon.height = 32;
-  lockup.append(icon, element("h1", "brand-title", "SiteHeaders"));
+  identity.append(icon, element("h1", "brand-title", "SiteHeaders"));
+  lockup.append(identity, themePicker(model, actions));
   return lockup;
 }
 
 function renderHeader(model, actions) {
   const header = element("header", "popup-header");
-  header.append(brandLockup());
+  header.append(brandLockup(model, actions));
 
   const globalSection = element("div", "global-switch");
   const stateLabel = element(
