@@ -5,7 +5,7 @@
 | 项目 | 当前事实 |
 | --- | --- |
 | 目标 | 构建 SiteHeaders：为用户明确授权的 HTTPS 网站按域名和路径注入自定义请求头的 Chromium Manifest V3 扩展 |
-| 当前阶段 | SiteHeaders 0.1.0 最小可信分发 ZIP 已完成开发验证，交由 Chrome 与 Edge 从全新解压目录验收 |
+| 当前阶段 | SiteHeaders 0.1.0 最小可信分发 ZIP 已通过 Chrome 与 Edge 全新解压验收，可供可信技术用户使用 |
 | 目标技术栈 | Manifest V3、原生 HTML/CSS/JavaScript ES Modules、Chrome/Edge；不设构建步骤和第三方运行时 |
 | 首版交付 | 面向可信技术用户提供 ZIP，解压后在 Chrome 或 Edge 中旁加载；不包含浏览器商店提交材料 |
 | 本地主分支 | `main`（已建立项目基线提交） |
@@ -46,7 +46,7 @@
 
 - Chromium Manifest V3 扩展，目标浏览器为 Google Chrome 与 Microsoft Edge。
 - 原生 HTML、CSS、JavaScript ES Modules；设计上不使用 React、Vue、Node.js、Python 或第三方运行时。
-- `manifest.json` 已声明 `storage`、`activeTab`、`declarativeNetRequestWithHostAccess` 及 `https://*/*` 可选网站权限；Edge `150.0.4078.48` 已验证，用户明确接受其等价满足本任务的 Chrome 验收。
+- `manifest.json` 已声明 `storage`、`activeTab`、`declarativeNetRequestWithHostAccess` 及 `https://*/*` 可选网站权限；Google Chrome `150.0.7871.115` 与 Microsoft Edge `150.0.4078.48` 已完成 0.1.0 源码测试和全新解压发布包验收。
 - 当前仓库没有依赖声明或构建脚本；`manifest.json`、`icons/`、`popup.html`、`popup.js`、`popup-model.js`、`popup-editor.js`、`popup-view.js`、`theme.js`、`storage.js`、`validation.js`、`rules.js`、`transaction.js` 和 `tests/index.html` 已构成扩展身份与入口、主题偏好、状态与规则核心、主视图、配置编辑器和测试入口。
 
 ### 当前真实目录
@@ -54,6 +54,7 @@
 | 路径 | 用途 |
 | --- | --- |
 | `SiteHeaders-project-outline.md` | 首版产品目标、边界、架构与验收设想的设计基线 |
+| `README.md` | GitHub 项目名称与中英文一句话简介 |
 | `SiteHeaders-assets/siteheaders-popup-concept.png` | 弹窗布局与视觉方向概念图 |
 | `icons/` | 可维护的 SiteHeaders SVG 品牌源稿，以及 Manifest 与工具栏使用的 16、32、48、128 像素 PNG 图标 |
 | `manifest.json`、`popup.html`、`popup.css`、`popup.js` | 可旁加载清单，以及主题初始化、读取当前标签页、协调恢复、开关与配置保存事务的弹窗入口 |
