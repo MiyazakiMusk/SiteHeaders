@@ -12,7 +12,7 @@
 | 测试模块 | 测试资产 | 最近执行证据 | 状态 |
 | --- | --- | --- | --- |
 | Manifest V3 最小扩展烟雾测试 | `tests/index.html`、`tests/test-harness.js`、`tests/smoke-tests.js` | 2026-07-14，当前 Chromium 8/8 | Chromium 自动化通过 |
-| 弹窗主视图模型与视觉状态测试 | `tests/popup-model-tests.js`、`tests/popup-states.html`、`tests/popup-states.js`、`popup-model.js`、`popup-view.js` | 2026-07-14，Node.js 与 Chromium 12/12；高度修复待目测 | 自动化通过，视觉待复验 |
+| 弹窗主视图模型与视觉状态测试 | `tests/popup-model-tests.js`、`tests/popup-states.html`、`tests/popup-states.js`、`popup-model.js`、`popup-view.js` | 2026-07-14，Node.js 与 Chromium 12/12；最终高度目测通过 | Chromium 验收通过 |
 | 配置编辑器模型测试 | `tests/popup-editor-tests.js`、`popup-editor.js` | 2026-07-14，Node.js 与 Chromium 17/17 | Chromium 自动化通过 |
 | 版本化本地配置存储测试 | `tests/storage-tests.js`、`storage.js` | 2026-07-13，Node.js `24.14.0` 15/15；2026-07-14，Chromium 15/15 | Chromium 验收通过 |
 | 限定输入与匹配校验测试 | `tests/validation-tests.js`、`validation.js` | 2026-07-13，Node.js `24.14.0` 19/19；2026-07-14，Chromium 20/20 | Chromium 验收通过 |
@@ -36,7 +36,7 @@
 - 已执行步骤：使用本机 Node.js `24.14.0` 导入 `popupModelTests` 并逐项执行，得到 12/12 通过；同时执行 17 项配置编辑器、15 项存储、19 项输入校验、14 项规则和 24 项事务测试，纯模块合计 101/101，并对全部相关 JavaScript 执行 `node --check`。
 - 覆盖行为：HTTPS 当前标签页与 `hostname/*` 建议、非 HTTPS 与不可访问降级、空状态、多配置、有效启用匹配、总开关暂停、部分配置失效、规则恢复失败、长域名与无匹配，以及总开关和配置开关的不可变状态更新、`updatedAt` 保持和未知配置 ID。
 - 隔离方式：当前标签页读取使用可注入 `tabs.query()` 替身；模型测试不访问真实标签页、存储、权限或动态规则，也不渲染请求头名称和值。
-- 当前核验：Node.js `24.14.0` 与用户执行的 Chromium 汇总中 12/12 弹窗模型测试通过；用户也检查了 5 组新增编辑视觉状态。真实 action popup 首张截图暴露相对视口高度导致的纵向压缩，第二张截图确认固定 600 像素虽消除裁切却为短内容留下大块空白；CSS 现改为内容自适应并以 600 像素封顶，实际高度、滚动和编辑紧凑度待用户最终目测。
+- 当前核验：Node.js `24.14.0` 与用户执行的 Chromium 汇总中 12/12 弹窗模型测试通过；用户也检查了 5 组新增编辑视觉状态。真实 action popup 首张截图暴露相对视口高度导致的纵向压缩，第二张截图确认固定 600 像素虽消除裁切却为短内容留下大块空白；最终 CSS 改为内容自适应并以 600 像素封顶，用户重新加载后确认实际高度、滚动和编辑紧凑度正常。
 
 ### 配置编辑器模型测试
 
@@ -80,4 +80,4 @@
 
 ## 已知覆盖空白
 
-当前弹窗模型、配置编辑器、存储、规则和事务自动化测试不执行真实写入或权限申请；浏览器测试页的快照只用于证明测试自身不改变真实存储、动态规则和授权。用户已手工验收主视图、真实 `activeTab`、总开关与配置开关事务、真实新增授权及目标网站请求头注入；高度修复后的真实 action popup，以及拒绝后草稿保留、完整编辑、冲突预警、取消和重新遮挡仍是覆盖空白。已在开发路线中暂缓的撤权、完整 CRUD、跨浏览器和服务端联调不冒充当前验收结果，具体见 `doc/test_progress.md`。
+当前弹窗模型、配置编辑器、存储、规则和事务自动化测试不执行真实写入或权限申请；浏览器测试页的快照只用于证明测试自身不改变真实存储、动态规则和授权。用户已手工验收主视图、真实 `activeTab`、总开关与配置开关事务、真实新增授权、目标网站请求头注入及自适应高度；拒绝后草稿保留、完整编辑、冲突预警、取消和重新遮挡仍是覆盖空白。已在开发路线中暂缓的撤权、完整 CRUD、跨浏览器和服务端联调不冒充当前验收结果，具体见 `doc/test_progress.md`。

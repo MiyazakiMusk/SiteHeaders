@@ -12,8 +12,8 @@
 | 模块 | 真实路径 | 公开入口 | 状态 |
 | --- | --- | --- | --- |
 | 扩展清单 | `manifest.json` | Manifest V3 工具栏动作 | 已实现 |
-| 弹窗主入口 | `popup.html`、`popup.css`、`popup.js` | `action.default_popup` | Chromium 功能通过，高度修复待目测 |
-| 弹窗模型与渲染 | `popup-model.js`、`popup-view.js` | ES Module 导出 | Chromium 功能通过，高度修复待目测 |
+| 弹窗主入口 | `popup.html`、`popup.css`、`popup.js` | `action.default_popup` | Chromium 验收通过 |
+| 弹窗模型与渲染 | `popup-model.js`、`popup-view.js` | ES Module 导出 | Chromium 验收通过 |
 | 配置编辑会话 | `popup-editor.js` | ES Module 导出 | Chromium 自动化与真实新增通过，剩余场景待测 |
 | 本地配置存储 | `storage.js` | ES Module 导出 | Chromium 验收通过 |
 | 输入与匹配校验 | `validation.js` | ES Module 导出 | Chromium 验收通过 |
@@ -97,4 +97,4 @@
 - 职责：在已旁加载扩展的页面上下文中验证 Manifest、权限边界、弹窗资源与主视图/编辑模型、存储、输入、规则与一致性事务契约，并核对测试前后真实状态不变；视觉状态入口复用生产渲染器展示既有主视图及新建、编辑、错误、权限拒绝和长文本编辑状态。
 - 公开入口：`test-harness.js` 导出断言与 `runTests`；`smoke-tests.js` 汇总 8 项烟雾、12 项弹窗模型、17 项配置编辑器、15 项存储、19 项纯校验、14 项规则、24 项事务及 1 项真实 Chromium DNR 正则支持测试，其中最后一项烟雾测试只读比较存储、动态规则与网站权限的前后快照。
 - 输出：逐项生成通过或失败结果、错误堆栈和汇总，并在 `<html data-test-status>` 暴露 `passed` 或 `failed`。
-- 调用约束：默认 URL 为 `chrome-extension://<扩展ID>/tests/index.html`，当前执行 110 项；追加 `?includeFailure=1` 会增加一项预期失败。弹窗模型、编辑器和事务测试使用替身，不修改真实存储、规则或权限；视觉状态页也不连接真实 Chrome API。用户已完成 110 项 Chromium 汇总、预期失败展示和真实新增配置注入；高度修复后的真实 action popup 仍待重新加载目测。
+- 调用约束：默认 URL 为 `chrome-extension://<扩展ID>/tests/index.html`，当前执行 110 项；追加 `?includeFailure=1` 会增加一项预期失败。弹窗模型、编辑器和事务测试使用替身，不修改真实存储、规则或权限；视觉状态页也不连接真实 Chrome API。用户已完成 110 项 Chromium 汇总、预期失败展示、真实新增配置注入和自适应高度最终目测。
